@@ -173,8 +173,7 @@ test('non-admin cannot download progress reports across divisions', function () 
     $response->assertForbidden();
 });
 
-test('construction staff must choose a matching property and lot and capture a photo', function () {
-    Storage::fake(ProgressReport::PUBLIC_PHOTO_DISK);
+test('construction staff can create reports without photos and must choose a matching property and lot', function () {
     $division = Division::create([
         'name' => 'Divisi Pembangunan',
         'slug' => 'pembangunan',
@@ -211,7 +210,8 @@ test('construction staff must choose a matching property and lot and capture a p
         ->assertSee('name="content"', false)
         ->assertDontSee('name="progress"', false)
         ->assertDontSee('Progress (%)')
-        ->assertSee('data-camera-start', false)
+        ->assertDontSee('data-camera-start', false)
+        ->assertDontSee('name="photo"', false)
         ->assertSee('data-property-select', false)
         ->assertSee('data-lot-select', false)
         ->assertDontSee('Pilih foto dari galeri');
@@ -226,14 +226,9 @@ test('construction staff must choose a matching property and lot and capture a p
     ];
 
     $this->from(route('reports.progress.create'))
-        ->post(route('reports.progress.store'), $reportData)
-        ->assertSessionHasErrors('photo');
-
-    $this->from(route('reports.progress.create'))
         ->post(route('reports.progress.store'), [
             ...$reportData,
             'report_date' => null,
-            'photo' => UploadedFile::fake()->image('lapangan.jpg'),
         ])
         ->assertSessionHasErrors('report_date');
 
@@ -241,14 +236,18 @@ test('construction staff must choose a matching property and lot and capture a p
         ->post(route('reports.progress.store'), [
             ...$reportData,
             'lot_id' => $otherLot->id,
-            'photo' => UploadedFile::fake()->image('lapangan.jpg'),
         ])
         ->assertSessionHasErrors('lot_id');
 
-    $this->post(route('reports.progress.store'), [
-        ...$reportData,
-        'photo' => UploadedFile::fake()->image('lapangan.jpg'),
-    ])->assertRedirect(route('reports.progress.index'));
+    $this->from(route('reports.progress.create'))
+        ->post(route('reports.progress.store'), [
+            ...$reportData,
+            'photo' => UploadedFile::fake()->image('lapangan.jpg'),
+        ])
+        ->assertSessionHasErrors('photo');
+
+    $this->post(route('reports.progress.store'), $reportData)
+        ->assertRedirect(route('reports.progress.index'));
 
     $report = ProgressReport::query()->latest('id')->firstOrFail();
 
@@ -262,12 +261,7 @@ test('construction staff must choose a matching property and lot and capture a p
     ]);
     expect($report->report_date->toDateString())->toBe('2026-11-20');
     expect($report->progress)->toBeNull();
-    Storage::disk(ProgressReport::PUBLIC_PHOTO_DISK)->assertExists($report->photo_path);
-    expect($report->photo_path)->toStartWith(ProgressReport::PUBLIC_PHOTO_DIRECTORY.'/');
-    $this->get(route('reports.progress.photo', $report))
-        ->assertOk()
-        ->assertHeader('Content-Type', 'image/jpeg');
-    $previousPhotoPath = $report->photo_path;
+    expect($report->photo_path)->toBeNull();
 
     $this->actingAs($staff)
         ->get(route('reports.progress.edit', $report))
@@ -283,19 +277,13 @@ test('construction staff must choose a matching property and lot and capture a p
         'title' => 'Progress Pondasi Diperbarui',
         'property_id' => $property->id,
         'lot_id' => $lot->id,
-        'photo' => UploadedFile::fake()->image('lapangan-baru.jpg'),
     ])->assertRedirect(route('reports.progress.index'));
 
     $report->refresh();
     expect($report->report_date->toDateString())->toBe('2026-11-21');
     $this->assertSame('2026-11-21', $report->period_start->toDateString());
     $this->assertSame('2026-11-21', $report->period_end->toDateString());
-    expect($report->photo_path)->not->toBe($previousPhotoPath)
-        ->and($report->photoUrl())->toBe(asset($report->photo_path));
-    Storage::disk(ProgressReport::PUBLIC_PHOTO_DISK)->assertMissing($previousPhotoPath);
-    Storage::disk(ProgressReport::PUBLIC_PHOTO_DISK)->assertExists($report->photo_path);
-    $this->get(route('reports.progress.index'))
-        ->assertSee(asset($report->photo_path), false);
+    expect($report->photo_path)->toBeNull();
 });
 
 test('construction team lead can create a report but cannot approve construction reports', function () {
@@ -327,7 +315,6 @@ test('construction team lead can create a report but cannot approve construction
         'title' => 'Menunggu Admin',
         'property_id' => $property->id,
         'lot_id' => $lot->id,
-        'photo' => UploadedFile::fake()->image('lapangan.jpg'),
     ])->assertRedirect(route('reports.progress.index'));
     $report = ProgressReport::query()->latest('id')->firstOrFail();
     $this->post(route('reports.progress.submit', $report))
@@ -340,6 +327,19 @@ test('construction team lead can create a report but cannot approve construction
     $this->assertDatabaseHas('progress_reports', [
         'id' => $report->id,
         'status' => 'submitted',
+    ]);
+
+    $admin = User::factory()->create(['role' => 'admin']);
+    $this->actingAs($admin)
+        ->post(route('reports.progress.review', $report), [
+            'action' => 'approved',
+        ])
+        ->assertRedirect();
+
+    $this->assertDatabaseHas('progress_reports', [
+        'id' => $report->id,
+        'status' => 'approved',
+        'photo_path' => null,
     ]);
 });
 

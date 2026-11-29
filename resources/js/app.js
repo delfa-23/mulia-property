@@ -304,7 +304,7 @@ const initializeConstructionPhotoCapture = () => {
 				captureButton.disabled = false;
 			} catch (error) {
 				stopCamera();
-				console.error('Failed to access the construction report camera:', error);
+				console.error('Failed to access the construction progress camera:', error);
 				const cameraErrors = {
 					NotAllowedError: 'Izin kamera ditolak. Aktifkan izin Kamera untuk situs ini di pengaturan browser.',
 					NotFoundError: 'Kamera tidak ditemukan pada perangkat ini.',

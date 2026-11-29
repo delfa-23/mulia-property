@@ -91,6 +91,9 @@ class ProgressController extends Controller
             'budgets' => fn ($query) => $query->where('purpose', 'pembangunan'),
             'constructionProgresses.stage',
             'constructionProgresses.updatedBy',
+            'constructionProgressPhotos' => fn ($query) => $query
+                ->whereNull('archived_at')
+                ->latest('captured_at'),
         ]);
         $progressHistories = ConstructionProgressHistory::query()
             ->where('lot_id', $lot->id)
@@ -104,6 +107,7 @@ class ProgressController extends Controller
             ->where('is_active', true)
             ->orderBy('order')
             ->get();
+        $currentPhoto = $lot->constructionProgressPhotos->first();
 
         return view(
             'pembangunan.progress.show',
@@ -113,6 +117,7 @@ class ProgressController extends Controller
                 'lot',
                 'stages',
                 'progressHistories',
+                'currentPhoto',
             )
         );
     }

@@ -34,6 +34,7 @@ use App\Http\Controllers\Marketing\PaymentController as MarketingPaymentControll
 use App\Http\Controllers\Marketing\SalesController as MarketingSalesController;
 use App\Http\Controllers\Marketing\SitePlanController as MarketingSitePlanController;
 use App\Http\Controllers\Payments\MidtransNotificationController;
+use App\Http\Controllers\Pembangunan\ConstructionProgressPhotoController;
 use App\Http\Controllers\Pembangunan\DashboardController as PembangunanDashboardController;
 use App\Http\Controllers\Pembangunan\FacilityProgressController;
 use App\Http\Controllers\Pembangunan\FinanceController as PembangunanFinanceController;
@@ -251,6 +252,21 @@ Route::prefix('pembangunan')
             '/properties/{property}/blocks/{block}/lots/{lot}/progress',
             [ProgressController::class, 'show']
         )->name('progress.show');
+
+        Route::get(
+            '/properties/{property}/blocks/{block}/lots/{lot}/progress/photos/archive',
+            [ConstructionProgressPhotoController::class, 'archive']
+        )->name('progress.photos.archive');
+
+        Route::post(
+            '/properties/{property}/blocks/{block}/lots/{lot}/progress/photos',
+            [ConstructionProgressPhotoController::class, 'store']
+        )->name('progress.photos.store');
+
+        Route::get(
+            '/properties/{property}/blocks/{block}/lots/{lot}/progress/photos/{photo}',
+            [ConstructionProgressPhotoController::class, 'show']
+        )->name('progress.photos.show');
 
         Route::post(
             '/properties/{property}/blocks/{block}/lots/{lot}/progress',

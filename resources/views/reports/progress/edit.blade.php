@@ -4,7 +4,7 @@
             <a href="{{ route('reports.progress.index') }}" class="text-sm text-zinc-500" wire:navigate>Kembali</a>
             <h1 class="mt-3 text-2xl font-semibold">Edit Progress Report</h1>
         </div>
-        <form method="POST" action="{{ route('reports.progress.update', $progressReport) }}" enctype="multipart/form-data" class="space-y-5 rounded-xl border border-zinc-200 bg-white p-6">
+        <form method="POST" action="{{ route('reports.progress.update', $progressReport) }}" class="space-y-5 rounded-xl border border-zinc-200 bg-white p-6">
             @csrf
             @method('PUT')
             @include('reports.progress._form')

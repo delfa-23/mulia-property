@@ -6,12 +6,15 @@ use App\Models\Booking;
 use App\Models\Budget;
 use App\Models\ConstructionProgress;
 use App\Models\ConstructionProgressHistory;
+use App\Models\ConstructionProgressPhoto;
 use App\Models\ConstructionStage;
 use App\Models\Customer;
 use App\Models\Division;
 use App\Models\Lot;
 use App\Models\Property;
 use App\Models\User;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use PhpOffice\PhpSpreadsheet\IOFactory;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 
@@ -353,6 +356,148 @@ test('construction staff can create progress for an admin-defined stage', functi
     $this->get(route('pembangunan.progress.show', [$property, $block, $lot]))
         ->assertSee('2.00%');
     expect(ConstructionProgressHistory::query()->where('construction_progress_id', $progress->id)->count())->toBe(2);
+});
+
+test('construction staff can replace the current lot photo and see its captured progress in the archive', function () {
+    Storage::fake('local');
+    Storage::fake(ConstructionProgressPhoto::PUBLIC_PHOTO_DISK);
+    $division = Division::firstOrCreate(
+        ['slug' => 'pembangunan'],
+        ['name' => 'Pembangunan', 'is_active' => true]
+    );
+    $user = User::factory()->create([
+        'role' => 'staff_pembangunan',
+        'division_id' => $division->id,
+    ]);
+    $property = Property::create(['name' => 'Perumahan Foto Progress']);
+    $block = Block::create(['property_id' => $property->id, 'name' => 'A']);
+    $lot = Lot::create([
+        'block_id' => $block->id,
+        'lot_number' => '01',
+        'house_price' => 350000000,
+    ]);
+    $otherLot = Lot::create([
+        'block_id' => $block->id,
+        'lot_number' => '02',
+        'house_price' => 350000000,
+    ]);
+    $stage = $property->constructionStages()->create([
+        'name' => 'Pondasi',
+        'order' => 1,
+        'max_progress' => 60,
+    ]);
+    ConstructionProgress::create([
+        'lot_id' => $lot->id,
+        'stage_id' => $stage->id,
+        'progress' => 50,
+        'updated_by' => $user->id,
+    ]);
+
+    $this->actingAs($user)
+        ->post(route('pembangunan.progress.photos.store', [$property, $block, $lot]))
+        ->assertSessionHasErrors('photo');
+
+    expect(ConstructionProgressPhoto::query()->count())->toBe(0);
+
+    $this->travelTo('2026-11-25 10:30:00');
+    $this->post(route('pembangunan.progress.photos.store', [$property, $block, $lot]), [
+        'photo' => UploadedFile::fake()->image('pondasi-awal.jpg'),
+    ])->assertRedirect(route('pembangunan.progress.show', [$property, $block, $lot]));
+
+    $firstPhoto = ConstructionProgressPhoto::query()->firstOrFail();
+    $this->assertDatabaseHas('construction_progress_photos', [
+        'id' => $firstPhoto->id,
+        'lot_id' => $lot->id,
+        'progress_percentage' => '30.00',
+        'captured_by' => $user->id,
+        'captured_at' => '2026-11-25 10:30:00',
+        'archived_at' => null,
+    ]);
+    expect($firstPhoto->photo_path)
+        ->toStartWith(ConstructionProgressPhoto::PUBLIC_PHOTO_DIRECTORY.'/');
+    Storage::disk(ConstructionProgressPhoto::PUBLIC_PHOTO_DISK)->assertExists($firstPhoto->photo_path);
+
+    $this->travelTo('2026-11-25 11:45:00');
+    ConstructionProgress::query()
+        ->where('lot_id', $lot->id)
+        ->where('stage_id', $stage->id)
+        ->update(['progress' => 80]);
+
+    $this->post(route('pembangunan.progress.photos.store', [$property, $block, $lot]), [
+        'photo' => UploadedFile::fake()->image('pondasi-lanjut.jpg'),
+    ])->assertRedirect(route('pembangunan.progress.show', [$property, $block, $lot]));
+
+    $latestPhoto = ConstructionProgressPhoto::query()
+        ->whereNull('archived_at')
+        ->firstOrFail();
+    $this->assertDatabaseHas('construction_progress_photos', [
+        'id' => $firstPhoto->id,
+        'progress_percentage' => '30.00',
+        'archived_at' => '2026-11-25 11:45:00',
+    ]);
+    $this->assertDatabaseHas('construction_progress_photos', [
+        'id' => $latestPhoto->id,
+        'progress_percentage' => '48.00',
+        'captured_at' => '2026-11-25 11:45:00',
+        'archived_at' => null,
+    ]);
+
+    $this->get(route('pembangunan.progress.show', [$property, $block, $lot]))
+        ->assertSee('Foto progress terbaru · 48.00%')
+        ->assertSee(asset($latestPhoto->photo_path), false)
+        ->assertDontSee(route('pembangunan.progress.photos.show', [$property, $block, $lot, $firstPhoto]), false);
+
+    $this->get(route('pembangunan.progress.photos.archive', [$property, $block, $lot]))
+        ->assertSee('30.00%')
+        ->assertSee('25/11/2026 10:30')
+        ->assertSee(asset($firstPhoto->photo_path), false)
+        ->assertDontSee('48.00%');
+
+    $this->get(route('pembangunan.progress.photos.show', [$property, $block, $lot, $firstPhoto]))
+        ->assertRedirect(asset($firstPhoto->photo_path));
+
+    $this->get(route('pembangunan.progress.photos.show', [$property, $block, $otherLot, $firstPhoto]))
+        ->assertNotFound();
+});
+
+test('legacy private lot photos are copied to the public photo directory when opened', function () {
+    Storage::fake('local');
+    Storage::fake(ConstructionProgressPhoto::PUBLIC_PHOTO_DISK);
+    $division = Division::firstOrCreate(
+        ['slug' => 'pembangunan'],
+        ['name' => 'Pembangunan', 'is_active' => true]
+    );
+    $user = User::factory()->create([
+        'role' => 'staff_pembangunan',
+        'division_id' => $division->id,
+    ]);
+    $property = Property::create(['name' => 'Perumahan Foto Legacy']);
+    $block = Block::create(['property_id' => $property->id, 'name' => 'A']);
+    $lot = Lot::create([
+        'block_id' => $block->id,
+        'lot_number' => '01',
+        'house_price' => 350000000,
+    ]);
+    $legacyPath = 'construction-progress-photos/legacy.jpg';
+    $legacyContents = 'legacy-photo-content';
+    Storage::disk('local')->put($legacyPath, $legacyContents);
+    $photo = ConstructionProgressPhoto::create([
+        'lot_id' => $lot->id,
+        'photo_path' => $legacyPath,
+        'progress_percentage' => 25,
+        'captured_at' => now(),
+        'captured_by' => $user->id,
+    ]);
+
+    $publicPath = ConstructionProgressPhoto::PUBLIC_PHOTO_DIRECTORY.'/legacy.jpg';
+
+    $this->actingAs($user)
+        ->get(route('pembangunan.progress.photos.show', [$property, $block, $lot, $photo]))
+        ->assertRedirect(asset($publicPath));
+
+    expect($photo->fresh()->photo_path)->toBe($publicPath);
+    expect(Storage::disk(ConstructionProgressPhoto::PUBLIC_PHOTO_DISK)->get($publicPath))
+        ->toBe($legacyContents);
 });
 
 test('construction staff can report zero percent on a later stage before earlier work is complete', function () {

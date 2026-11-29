@@ -119,14 +119,6 @@ class ProgressReportController extends Controller
         abort_unless($this->canCreate($request), 403);
 
         $validated = $this->validated($request);
-        $photo = $validated['photo'] ?? null;
-        unset($validated['photo']);
-
-        if ($photo !== null) {
-            $photoPath = $photo->store(ProgressReport::PUBLIC_PHOTO_DIRECTORY, ProgressReport::PUBLIC_PHOTO_DISK);
-            abort_unless(is_string($photoPath), 500, 'Foto laporan gagal disimpan.');
-            $validated['photo_path'] = $photoPath;
-        }
 
         $validated['division_id'] = $request->user()->division_id;
         $validated['created_by'] = $request->user()->id;
@@ -151,24 +143,7 @@ class ProgressReportController extends Controller
     {
         $this->ensureCreatorCanEdit($request, $progressReport);
         $validated = $this->validated($request);
-        $photo = $validated['photo'] ?? null;
-        unset($validated['photo']);
-
-        if ($photo !== null) {
-            $photoPath = $photo->store(ProgressReport::PUBLIC_PHOTO_DIRECTORY, ProgressReport::PUBLIC_PHOTO_DISK);
-            abort_unless(is_string($photoPath), 500, 'Foto laporan gagal disimpan.');
-            $validated['photo_path'] = $photoPath;
-        }
-
-        $oldPhotoPath = $photo !== null ? $progressReport->photo_path : null;
         $progressReport->update($validated);
-
-        if ($oldPhotoPath !== null) {
-            $oldPhotoDisk = ProgressReport::isPublicPhotoPath($oldPhotoPath)
-                ? ProgressReport::PUBLIC_PHOTO_DISK
-                : 'local';
-            Storage::disk($oldPhotoDisk)->delete($oldPhotoPath);
-        }
 
         return redirect()->route('reports.progress.index')->with('success', 'Laporan berhasil diperbarui.');
     }
@@ -179,9 +154,9 @@ class ProgressReportController extends Controller
 
         if ($progressReport->division?->slug === 'pembangunan') {
             abort_if(
-                ! $progressReport->property_id || ! $progressReport->lot_id || ! $progressReport->photo_path,
+                ! $progressReport->property_id || ! $progressReport->lot_id,
                 422,
-                'Pilih perumahan dan kavling serta ambil foto lapangan sebelum mengirim laporan.'
+                'Pilih perumahan dan kavling sebelum mengirim laporan.'
             );
         }
 
@@ -210,19 +185,22 @@ class ProgressReportController extends Controller
 
             if ($validated['action'] === 'approved' && $report->division?->slug === 'pembangunan') {
                 abort_unless(
-                    $report->property_id !== null && $report->lot_id !== null && $report->photo_path !== null,
+                    $report->property_id !== null && $report->lot_id !== null,
                     422,
-                    'Laporan pembangunan harus memiliki perumahan, kavling, dan foto lapangan.'
+                    'Laporan pembangunan harus memiliki perumahan dan kavling.'
                 );
-                Lot::query()->lockForUpdate()->findOrFail($report->lot_id);
 
-                ProgressReport::query()
-                    ->where('lot_id', $report->lot_id)
-                    ->where('id', '!=', $report->id)
-                    ->where('status', 'approved')
-                    ->whereNotNull('photo_path')
-                    ->whereNull('photo_archived_at')
-                    ->update(['photo_archived_at' => now()]);
+                if ($report->photo_path !== null && $report->lot_id !== null) {
+                    Lot::query()->lockForUpdate()->findOrFail($report->lot_id);
+
+                    ProgressReport::query()
+                        ->where('lot_id', $report->lot_id)
+                        ->where('id', '!=', $report->id)
+                        ->where('status', 'approved')
+                        ->whereNotNull('photo_path')
+                        ->whereNull('photo_archived_at')
+                        ->update(['photo_archived_at' => now()]);
+                }
             }
 
             $report->update([
@@ -245,7 +223,6 @@ class ProgressReportController extends Controller
     private function validated(Request $request): array
     {
         $isConstructionReport = $request->user()->isAssignedToDivision('pembangunan');
-        $isCreate = $request->isMethod('post');
         $validated = $request->validate([
             'report_date' => ['required', 'date'],
             'title' => ['required', 'string', 'max:255'],
@@ -256,14 +233,7 @@ class ProgressReportController extends Controller
             'lot_id' => $isConstructionReport
                 ? ['required', 'integer', 'exists:lots,id']
                 : ['prohibited'],
-            'photo' => $isConstructionReport
-                ? [
-                    $isCreate ? 'required' : 'nullable',
-                    'image',
-                    'mimes:jpg,jpeg,png,webp',
-                    'max:10240',
-                ]
-                : ['prohibited'],
+            'photo' => ['prohibited'],
         ]);
 
         if ($isConstructionReport && ! Lot::query()

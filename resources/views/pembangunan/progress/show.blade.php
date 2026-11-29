@@ -207,6 +207,72 @@
 
             </div>
 
+            <div class="mt-5 flex flex-wrap items-start justify-between gap-4">
+                <form
+                    method="POST"
+                    action="{{ route('pembangunan.progress.photos.store', [$property, $block, $lot]) }}"
+                    enctype="multipart/form-data"
+                    data-camera-photo-form
+                    data-photo-required="true"
+                    class="space-y-3"
+                >
+                    @csrf
+                    <video data-camera-preview playsinline autoplay muted hidden class="max-h-80 w-full rounded-lg bg-black object-contain"></video>
+                    <img data-camera-captured-image alt="Pratinjau foto progress kavling" hidden class="max-h-80 w-full rounded-lg object-contain">
+                    <canvas data-camera-canvas hidden></canvas>
+                    <input type="file" name="photo" accept="image/jpeg,image/png,image/webp" data-camera-photo hidden>
+                    @error('photo')<p class="text-sm text-red-600">{{ $message }}</p>@enderror
+                    <p data-camera-error role="status" class="text-sm text-red-600" hidden></p>
+                    <p data-camera-required-message class="text-sm text-red-600" hidden>Ambil foto progress sebelum menyimpan.</p>
+
+                    <div class="flex flex-wrap gap-2">
+                        <button type="button" data-camera-start class="rounded-lg border border-zinc-300 px-4 py-2 text-sm font-medium hover:bg-zinc-50">
+                            Buka Kamera
+                        </button>
+                        <button type="button" data-camera-capture disabled class="rounded-lg bg-orange-600 px-4 py-2 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50">
+                            Ambil Foto
+                        </button>
+                        <button type="button" data-camera-retake hidden class="rounded-lg border border-zinc-300 px-4 py-2 text-sm font-medium">
+                            Ambil Ulang
+                        </button>
+                        <button type="submit" class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700">
+                            Simpan Foto
+                        </button>
+                    </div>
+                </form>
+
+                <a
+                    href="{{ route('pembangunan.progress.photos.archive', [$property, $block, $lot]) }}"
+                    class="rounded-lg border border-zinc-300 px-4 py-2 text-sm font-semibold text-zinc-700 hover:bg-zinc-50 dark:border-zinc-600 dark:text-zinc-200 dark:hover:bg-zinc-800"
+                >
+                    Arsip Foto
+                </a>
+            </div>
+
+            @if($currentPhoto)
+                <div class="mt-5 border-t border-zinc-200 pt-5 dark:border-zinc-700">
+                    <p class="mb-3 text-sm font-medium text-zinc-700 dark:text-zinc-200">
+                        Foto progress terbaru · {{ number_format((float) $currentPhoto->progress_percentage, 2) }}%
+                        · {{ $currentPhoto->captured_at->format('d/m/Y H:i') }}
+                    </p>
+                    <a
+                        href="{{ $currentPhoto->photoUrl($property, $block, $lot) }}"
+                        target="_blank"
+                        rel="noopener"
+                    >
+                        <img
+                            src="{{ $currentPhoto->photoUrl($property, $block, $lot) }}"
+                            alt="Foto progress terbaru kavling {{ $lot->lot_number }}"
+                            class="max-h-96 rounded-lg object-contain"
+                        >
+                    </a>
+                </div>
+            @else
+                <p class="mt-5 border-t border-zinc-200 pt-5 text-sm text-zinc-500 dark:border-zinc-700">
+                    Belum ada foto progress untuk kavling ini.
+                </p>
+            @endif
+
         </div>
 
         

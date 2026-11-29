@@ -97,6 +97,12 @@ class Lot extends Model
         return $this->hasMany(ConstructionProgress::class);
     }
 
+    public function constructionProgressPhotos(): HasMany
+    {
+        return $this->hasMany(ConstructionProgressPhoto::class)
+            ->latest('captured_at');
+    }
+
     public function currentProgressReport(): HasOne
     {
         return $this->hasOne(ProgressReport::class)

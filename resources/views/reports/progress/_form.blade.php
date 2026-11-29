@@ -38,33 +38,6 @@
         </div>
     </div>
 
-    <div data-camera-photo-form data-photo-required="{{ $progressReport?->photo_path ? 'false' : 'true' }}" class="space-y-3 rounded-lg border border-zinc-200 p-4">
-        <div>
-            <p class="text-sm font-semibold">Foto langsung di lapangan</p>
-            <p class="mt-1 text-xs text-zinc-500">Pilihan foto dari galeri atau file tidak tersedia.</p>
-        </div>
-
-        @if($progressReport?->photo_path)
-            <div class="space-y-2">
-                <p class="text-xs font-medium text-zinc-600">Foto laporan saat ini</p>
-                <img src="{{ $progressReport->photoUrl() }}" alt="Foto progress kavling" class="max-h-64 rounded-lg object-contain">
-            </div>
-        @endif
-
-        <video data-camera-preview playsinline autoplay muted hidden class="max-h-80 w-full rounded-lg bg-black object-contain"></video>
-        <img data-camera-captured-image alt="Pratinjau foto progress" hidden class="max-h-80 w-full rounded-lg object-contain">
-        <canvas data-camera-canvas hidden></canvas>
-        <input type="file" name="photo" accept="image/jpeg,image/png,image/webp" data-camera-photo hidden>
-        @error('photo')<p class="text-sm text-red-600">{{ $message }}</p>@enderror
-        <p data-camera-error role="status" class="text-sm text-red-600" hidden></p>
-
-        <div class="flex flex-wrap gap-2">
-            <button type="button" data-camera-start class="rounded-lg border border-zinc-300 px-3 py-2 text-sm font-medium">Buka Kamera</button>
-            <button type="button" data-camera-capture disabled class="rounded-lg bg-blue-600 px-3 py-2 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50">Ambil Foto</button>
-            <button type="button" data-camera-retake hidden class="rounded-lg border border-zinc-300 px-3 py-2 text-sm font-medium">Ambil Ulang</button>
-        </div>
-        <p data-camera-required-message class="text-sm text-red-600" hidden>Ambil foto lapangan sebelum menyimpan laporan.</p>
-    </div>
 @endif
 
 <div>
