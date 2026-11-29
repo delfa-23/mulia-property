@@ -268,6 +268,11 @@ Route::prefix('pembangunan')
             [ConstructionProgressPhotoController::class, 'show']
         )->name('progress.photos.show');
 
+        Route::delete(
+            '/properties/{property}/blocks/{block}/lots/{lot}/progress/photos/{photo}',
+            [ConstructionProgressPhotoController::class, 'destroy']
+        )->name('progress.photos.destroy');
+
         Route::post(
             '/properties/{property}/blocks/{block}/lots/{lot}/progress',
             [ProgressController::class, 'store']

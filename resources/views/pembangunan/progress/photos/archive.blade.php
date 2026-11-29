@@ -54,6 +54,18 @@
                                 </dd>
                             </div>
                         </dl>
+                        <form
+                            method="POST"
+                            action="{{ route('pembangunan.progress.photos.destroy', [$property, $block, $lot, $photo]) }}"
+                            class="px-4 pb-4"
+                            onsubmit="return confirm('Hapus foto progress ini secara permanen?')"
+                        >
+                            @csrf
+                            @method('DELETE')
+                            <button type="submit" class="rounded-lg border border-red-200 px-4 py-2 text-sm font-medium text-red-600 hover:bg-red-50">
+                                Hapus Foto
+                            </button>
+                        </form>
                     </article>
                 @endforeach
             </div>

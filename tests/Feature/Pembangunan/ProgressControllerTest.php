@@ -445,12 +445,14 @@ test('construction staff can replace the current lot photo and see its captured 
     $this->get(route('pembangunan.progress.show', [$property, $block, $lot]))
         ->assertSee('Foto progress terbaru · 48.00%')
         ->assertSee(asset($latestPhoto->photo_path), false)
+        ->assertSee(route('pembangunan.progress.photos.destroy', [$property, $block, $lot, $latestPhoto]), false)
         ->assertDontSee(route('pembangunan.progress.photos.show', [$property, $block, $lot, $firstPhoto]), false);
 
     $this->get(route('pembangunan.progress.photos.archive', [$property, $block, $lot]))
         ->assertSee('30.00%')
         ->assertSee('25/11/2026 10:30')
         ->assertSee(asset($firstPhoto->photo_path), false)
+        ->assertSee(route('pembangunan.progress.photos.destroy', [$property, $block, $lot, $firstPhoto]), false)
         ->assertDontSee('48.00%');
 
     $this->get(route('pembangunan.progress.photos.show', [$property, $block, $lot, $firstPhoto]))
@@ -498,6 +500,115 @@ test('legacy private lot photos are copied to the public photo directory when op
     expect($photo->fresh()->photo_path)->toBe($publicPath);
     expect(Storage::disk(ConstructionProgressPhoto::PUBLIC_PHOTO_DISK)->get($publicPath))
         ->toBe($legacyContents);
+});
+
+test('construction staff can delete archived photos from the archive and current photos from the progress preview', function () {
+    Storage::fake(ConstructionProgressPhoto::PUBLIC_PHOTO_DISK);
+    Storage::fake('local');
+    $division = Division::firstOrCreate(
+        ['slug' => 'pembangunan'],
+        ['name' => 'Pembangunan', 'is_active' => true]
+    );
+    $user = User::factory()->create([
+        'role' => 'staff_pembangunan',
+        'division_id' => $division->id,
+    ]);
+    $property = Property::create(['name' => 'Perumahan Hapus Foto']);
+    $block = Block::create(['property_id' => $property->id, 'name' => 'A']);
+    $lot = Lot::create([
+        'block_id' => $block->id,
+        'lot_number' => '01',
+        'house_price' => 350000000,
+    ]);
+    $archivedPath = ConstructionProgressPhoto::PUBLIC_PHOTO_DIRECTORY.'/archived.jpg';
+    $currentPath = ConstructionProgressPhoto::PUBLIC_PHOTO_DIRECTORY.'/current.jpg';
+    $legacyPath = 'construction-progress-photos/legacy.jpg';
+    Storage::disk(ConstructionProgressPhoto::PUBLIC_PHOTO_DISK)->put($archivedPath, 'archived photo');
+    Storage::disk(ConstructionProgressPhoto::PUBLIC_PHOTO_DISK)->put($currentPath, 'current photo');
+    Storage::disk('local')->put($legacyPath, 'legacy photo');
+    $archivedPhoto = ConstructionProgressPhoto::create([
+        'lot_id' => $lot->id,
+        'photo_path' => $archivedPath,
+        'progress_percentage' => 20,
+        'captured_at' => '2026-11-25 10:00:00',
+        'captured_by' => $user->id,
+        'archived_at' => '2026-11-25 11:00:00',
+    ]);
+    $currentPhoto = ConstructionProgressPhoto::create([
+        'lot_id' => $lot->id,
+        'photo_path' => $currentPath,
+        'progress_percentage' => 30,
+        'captured_at' => '2026-11-25 11:00:00',
+        'captured_by' => $user->id,
+    ]);
+    $legacyPhoto = ConstructionProgressPhoto::create([
+        'lot_id' => $lot->id,
+        'photo_path' => $legacyPath,
+        'progress_percentage' => 15,
+        'captured_at' => '2026-11-24 10:00:00',
+        'captured_by' => $user->id,
+        'archived_at' => '2026-11-25 09:00:00',
+    ]);
+
+    $this->actingAs($user)
+        ->delete(route('pembangunan.progress.photos.destroy', [$property, $block, $lot, $archivedPhoto]))
+        ->assertRedirect(route('pembangunan.progress.photos.archive', [$property, $block, $lot]))
+        ->assertSessionHas('success', 'Foto progress berhasil dihapus.');
+
+    $this->assertDatabaseMissing('construction_progress_photos', ['id' => $archivedPhoto->id]);
+    Storage::disk(ConstructionProgressPhoto::PUBLIC_PHOTO_DISK)->assertMissing($archivedPath);
+
+    $this->delete(route('pembangunan.progress.photos.destroy', [$property, $block, $lot, $currentPhoto]))
+        ->assertRedirect(route('pembangunan.progress.show', [$property, $block, $lot]));
+
+    $this->assertDatabaseMissing('construction_progress_photos', ['id' => $currentPhoto->id]);
+    Storage::disk(ConstructionProgressPhoto::PUBLIC_PHOTO_DISK)->assertMissing($currentPath);
+
+    $this->delete(route('pembangunan.progress.photos.destroy', [$property, $block, $lot, $legacyPhoto]))
+        ->assertRedirect(route('pembangunan.progress.photos.archive', [$property, $block, $lot]));
+
+    $this->assertDatabaseMissing('construction_progress_photos', ['id' => $legacyPhoto->id]);
+    Storage::disk('local')->assertMissing($legacyPath);
+});
+
+test('construction staff cannot delete a photo belonging to another lot and receives 404', function () {
+    Storage::fake(ConstructionProgressPhoto::PUBLIC_PHOTO_DISK);
+    $division = Division::firstOrCreate(
+        ['slug' => 'pembangunan'],
+        ['name' => 'Pembangunan', 'is_active' => true]
+    );
+    $user = User::factory()->create([
+        'role' => 'staff_pembangunan',
+        'division_id' => $division->id,
+    ]);
+    $property = Property::create(['name' => 'Perumahan Scope Foto']);
+    $block = Block::create(['property_id' => $property->id, 'name' => 'A']);
+    $lot = Lot::create([
+        'block_id' => $block->id,
+        'lot_number' => '01',
+        'house_price' => 350000000,
+    ]);
+    $otherLot = Lot::create([
+        'block_id' => $block->id,
+        'lot_number' => '02',
+        'house_price' => 350000000,
+    ]);
+    $photoPath = ConstructionProgressPhoto::PUBLIC_PHOTO_DIRECTORY.'/other-lot.jpg';
+    Storage::disk(ConstructionProgressPhoto::PUBLIC_PHOTO_DISK)->put($photoPath, 'photo');
+    $photo = ConstructionProgressPhoto::create([
+        'lot_id' => $otherLot->id,
+        'photo_path' => $photoPath,
+        'progress_percentage' => 25,
+        'captured_at' => now(),
+        'captured_by' => $user->id,
+    ]);
+
+    $this->actingAs($user)
+        ->delete(route('pembangunan.progress.photos.destroy', [$property, $block, $lot, $photo]))
+        ->assertNotFound();
+
+    $this->assertDatabaseHas('construction_progress_photos', ['id' => $photo->id]);
+    Storage::disk(ConstructionProgressPhoto::PUBLIC_PHOTO_DISK)->assertExists($photoPath);
 });
 
 test('construction staff can report zero percent on a later stage before earlier work is complete', function () {

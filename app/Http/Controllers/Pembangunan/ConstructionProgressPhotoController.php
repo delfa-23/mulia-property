@@ -12,6 +12,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
+use RuntimeException;
 use Throwable;
 
 class ConstructionProgressPhotoController extends Controller
@@ -105,6 +106,39 @@ class ConstructionProgressPhotoController extends Controller
         $photo->update(['photo_path' => $publicPath]);
 
         return redirect()->away(asset($publicPath));
+    }
+
+    public function destroy(
+        Property $property,
+        Block $block,
+        Lot $lot,
+        ConstructionProgressPhoto $photo
+    ): RedirectResponse {
+        $this->assertLotScope($property, $block, $lot);
+        abort_unless($photo->lot_id === $lot->id, 404);
+
+        $wasArchived = $photo->archived_at !== null;
+        $disk = Storage::disk(
+            ConstructionProgressPhoto::isPublicPhotoPath($photo->photo_path)
+                ? ConstructionProgressPhoto::PUBLIC_PHOTO_DISK
+                : 'local'
+        );
+
+        if ($disk->exists($photo->photo_path) && ! $disk->delete($photo->photo_path)) {
+            throw new RuntimeException('Foto progress gagal dihapus dari penyimpanan.');
+        }
+
+        if (! $photo->delete()) {
+            throw new RuntimeException('Data foto progress gagal dihapus.');
+        }
+
+        $route = $wasArchived
+            ? 'pembangunan.progress.photos.archive'
+            : 'pembangunan.progress.show';
+
+        return redirect()
+            ->route($route, [$property, $block, $lot])
+            ->with('success', 'Foto progress berhasil dihapus.');
     }
 
     private function assertLotScope(Property $property, Block $block, Lot $lot): void
