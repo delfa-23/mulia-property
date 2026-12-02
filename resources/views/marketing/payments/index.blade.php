@@ -351,7 +351,7 @@
                                                         </div>
                                                         <div>
                                                             <label for="payment-proof-{{ $booking->id }}-{{ $stage['key'] }}" class="mb-1.5 block text-sm font-medium text-zinc-800 dark:text-zinc-200">Bukti pembayaran</label>
-                                                            <input id="payment-proof-{{ $booking->id }}-{{ $stage['key'] }}" type="file" name="proof" accept=".jpg,.jpeg,.png,.pdf" required class="w-full text-sm">
+                                                            <input id="payment-proof-{{ $booking->id }}-{{ $stage['key'] }}" type="file" name="proof" accept=".jpg,.jpeg,.png,.pdf" required class="w-full cursor-pointer rounded-lg border border-slate-400 bg-white text-sm text-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#eb5120]/30 file:mr-3 file:cursor-pointer file:rounded-md file:border-0 file:bg-[#eb5120] file:px-4 file:py-2 file:text-sm file:font-semibold file:text-white hover:file:bg-[#d44215] dark:border-zinc-600 dark:bg-zinc-950 dark:text-zinc-200">
                                                         </div>
                                                         <button type="submit" class="w-full rounded-lg border border-orange-600 px-4 py-2.5 text-sm font-semibold text-orange-700 hover:bg-orange-50 dark:text-orange-300 dark:hover:bg-orange-950">Ajukan Pembayaran Manual</button>
                                                         <p class="text-xs text-slate-600 dark:text-slate-300">Pembayaran manual menunggu persetujuan admin.</p>

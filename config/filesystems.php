@@ -49,7 +49,7 @@ return [
 
         'report-photos' => [
             'driver' => 'local',
-            'root' => public_path(),
+            'root' => dirname((string) env('SITE_PLANS_PATH', public_path('images'))),
             'url' => rtrim((string) env('APP_URL', 'http://localhost'), '/'),
             'visibility' => 'public',
             'throw' => true,
