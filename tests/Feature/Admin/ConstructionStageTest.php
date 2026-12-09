@@ -59,6 +59,7 @@ test('construction stage stores its bobot in the existing percentage field', fun
         'name' => 'Tahap Persentase Sama',
         'order' => 2,
         'max_progress' => 8.25,
+        'description' => 'Rincian lama tetap tersimpan',
     ]);
 
     $response->assertRedirect(route('admin.construction-stages.index'));
@@ -66,7 +67,13 @@ test('construction stage stores its bobot in the existing percentage field', fun
     $this->assertDatabaseHas('construction_stages', [
         'name' => 'Tahap Persentase Sama',
         'max_progress' => '8.25',
+        'description' => 'Rincian lama tetap tersimpan',
     ]);
+
+    $this->get(route('admin.construction-stages.index'))
+        ->assertSee('Nama Kelompok')
+        ->assertSee('Rincian')
+        ->assertSee('Rincian lama tetap tersimpan');
 });
 
 test('construction stages can use different bobot values', function () {

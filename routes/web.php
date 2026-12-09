@@ -8,6 +8,7 @@ use App\Http\Controllers\Admin\BookingPaymentSettingController;
 use App\Http\Controllers\Admin\BudgetController as AdminBudgetController;
 use App\Http\Controllers\Admin\CommonFacilityController;
 use App\Http\Controllers\Admin\ConstructionStageController;
+use App\Http\Controllers\Admin\ConstructionStageItemController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\LotController;
 use App\Http\Controllers\Admin\PemberkasanDocumentController as AdminPemberkasanDocumentController;
@@ -220,6 +221,12 @@ Route::middleware(['auth', 'verified', 'role:admin'])
             ->name('property-construction-stages.update');
         Route::delete('/properties/{property}/construction-stages/{constructionStage}', [PropertyController::class, 'destroyConstructionStage'])
             ->name('property-construction-stages.destroy');
+        Route::post('/properties/{property}/construction-stages/{constructionStage}/items', [ConstructionStageItemController::class, 'store'])
+            ->name('property-construction-stages.items.store');
+        Route::put('/properties/{property}/construction-stages/{constructionStage}/items/{constructionStageItem}', [ConstructionStageItemController::class, 'update'])
+            ->name('property-construction-stages.items.update');
+        Route::delete('/properties/{property}/construction-stages/{constructionStage}/items/{constructionStageItem}', [ConstructionStageItemController::class, 'destroy'])
+            ->name('property-construction-stages.items.destroy');
 
         Route::resource(
             'common-facilities',

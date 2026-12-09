@@ -341,6 +341,156 @@ test('admin can add construction stages using the existing percentage as bobot p
     ]);
 });
 
+test('admin can manage weighted work details grouped by property and stage', function () {
+    $user = createPropertyManagementUser();
+    $property = Property::create(['name' => 'Perumahan A Pertama']);
+    $otherProperty = Property::create(['name' => 'Perumahan Z Kedua']);
+    $stage = $property->constructionStages()->create([
+        'name' => 'Pekerjaan Pondasi',
+        'order' => 1,
+        'max_progress' => 30,
+        'description' => 'Catatan lama kelompok tetap ada',
+    ]);
+
+    $this->actingAs($user)
+        ->post(route('admin.property-construction-stages.items.store', [$property, $stage]), [
+            'name' => 'Lantai kerja',
+            'order' => 1,
+            'weight' => 12.5,
+        ])
+        ->assertRedirect()
+        ->assertSessionHas('success');
+
+    $firstItem = $stage->items()->firstOrFail();
+    $this->post(route('admin.property-construction-stages.items.store', [$property, $stage]), [
+        'name' => 'Pekerjaan sloof',
+        'order' => 2,
+        'weight' => 7.5,
+    ])->assertRedirect();
+
+    $secondItem = $stage->items()->where('name', 'Pekerjaan sloof')->firstOrFail();
+
+    $this->put(route('admin.property-construction-stages.update', [$property, $stage]), [
+        'name' => $stage->name,
+        'order' => 1,
+        'max_progress' => 25,
+    ])->assertRedirect();
+
+    $this->assertDatabaseHas('construction_stages', [
+        'id' => $stage->id,
+        'max_progress' => '25.00',
+    ]);
+
+    $this->put(
+        route('admin.property-construction-stages.items.update', [$property, $stage, $secondItem]),
+        [
+            'name' => 'Pekerjaan sloof',
+            'order' => 2,
+            'weight' => 10,
+        ],
+    )->assertRedirect();
+
+    $this->assertDatabaseHas('construction_stages', [
+        'id' => $stage->id,
+        'max_progress' => '25.00',
+    ]);
+
+    $this->put(route('admin.property-construction-stages.update', [$property, $stage]), [
+        'name' => $stage->name,
+        'order' => 1,
+        'max_progress' => 20,
+    ])->assertSessionHasErrors('max_progress');
+
+    $this->assertDatabaseHas('construction_stages', [
+        'id' => $stage->id,
+        'max_progress' => '25.00',
+    ]);
+
+    $this->post(route('admin.property-construction-stages.items.store', [$property, $stage]), [
+        'name' => 'Bobot melebihi sisa kelompok',
+        'order' => 3,
+        'weight' => 3,
+    ])->assertSessionHasErrors('weight');
+
+    $this->delete(
+        route('admin.property-construction-stages.items.destroy', [$property, $stage, $firstItem]),
+    )->assertRedirect();
+
+    $this->assertDatabaseHas('construction_stages', [
+        'id' => $stage->id,
+        'max_progress' => '25.00',
+    ]);
+    $this->assertDatabaseHas('construction_stage_items', [
+        'id' => $secondItem->id,
+        'order' => 1,
+    ]);
+
+    $this->post(route('admin.property-construction-stages.items.store', [$property, $stage]), [
+        'name' => 'Pekerjaan finishing',
+        'order' => 2,
+        'weight' => 15,
+    ])->assertRedirect()->assertSessionHas('success');
+
+    $this->post(route('admin.property-construction-stages.items.store', [$property, $stage]), [
+        'name' => 'Bobot melebihi batas',
+        'order' => 3,
+        'weight' => 0,
+    ])->assertSessionHasErrors('weight');
+
+    $this->assertDatabaseMissing('construction_stage_items', [
+        'name' => 'Bobot melebihi batas',
+    ]);
+
+    $response = $this->get(route('admin.property-construction-stages.index'));
+    $response
+        ->assertSee('Pekerjaan sloof')
+        ->assertSee($property->name)
+        ->assertSee($otherProperty->name)
+        ->assertSee('Rincian:')
+        ->assertSee('Catatan lama kelompok tetap ada')
+        ->assertSee('25.00%')
+        ->assertSee('Bobot terpenuhi')
+        ->assertDontSee('aria-label="Tambah rincian pekerjaan"', false)
+        ->assertSee('aria-label="Hapus rincian Pekerjaan sloof"', false)
+        ->assertSee('class="flex flex-col gap-5"', false);
+
+    expect(strpos($response->getContent(), $property->name))
+        ->toBeLessThan(strpos($response->getContent(), $otherProperty->name));
+});
+
+test('admin cannot edit a work detail through another property or stage', function () {
+    $user = createPropertyManagementUser();
+    $property = Property::create(['name' => 'Perumahan Satu']);
+    $otherProperty = Property::create(['name' => 'Perumahan Dua']);
+    $stage = $otherProperty->constructionStages()->create([
+        'name' => 'Pekerjaan Dinding',
+        'order' => 1,
+        'max_progress' => 20,
+    ]);
+    $item = $stage->items()->create([
+        'name' => 'Dinding bata',
+        'order' => 1,
+        'weight' => 20,
+    ]);
+
+    $this->actingAs($user)
+        ->put(
+            route('admin.property-construction-stages.items.update', [$property, $stage, $item]),
+            [
+                'name' => 'Rincian diubah',
+                'order' => 1,
+                'weight' => 15,
+            ],
+        )
+        ->assertNotFound();
+
+    $this->assertDatabaseHas('construction_stage_items', [
+        'id' => $item->id,
+        'name' => 'Dinding bata',
+        'weight' => '20.00',
+    ]);
+});
+
 test('admin can use the existing percentage as bobot for separate property stages', function () {
     $user = createPropertyManagementUser();
     $property = Property::create(['name' => 'Perumahan Range']);
@@ -415,7 +565,6 @@ test('construction staff can fill progress but cannot manage construction stages
         'order' => 1,
         'max_progress' => 30,
     ]);
-
     $this->actingAs($user)
         ->get(route('pembangunan.progress.index'))
         ->assertOk();
@@ -430,6 +579,14 @@ test('construction staff can fill progress but cannot manage construction stages
         'order' => 1,
         'max_progress' => 30,
     ])->assertForbidden();
+    $this->post(
+        route('admin.property-construction-stages.items.store', [$property, $stage]),
+        [
+            'name' => 'Rincian Baru',
+            'order' => 1,
+            'weight' => 1,
+        ],
+    )->assertForbidden();
     $this->delete(route('admin.property-construction-stages.destroy', [$property, $stage]))
         ->assertForbidden();
 
@@ -450,10 +607,15 @@ test('pembangunan team leads and staff can view the construction stage report wi
         'division_id' => $division->id,
     ]);
     $property = Property::create(['name' => 'Perumahan Laporan Progress']);
-    $property->constructionStages()->create([
+    $stage = $property->constructionStages()->create([
         'name' => 'Pekerjaan Pondasi',
         'order' => 1,
         'max_progress' => 30,
+    ]);
+    $stage->items()->create([
+        'name' => 'Rangka kolom',
+        'order' => 1,
+        'weight' => 5.5,
     ]);
 
     $this->actingAs($user)
@@ -461,10 +623,12 @@ test('pembangunan team leads and staff can view the construction stage report wi
         ->assertSee('Uraian Pekerjaan')
         ->assertSee($property->name)
         ->assertSee('Pekerjaan Pondasi')
-        ->assertSee('30.00%')
+        ->assertSee('5.50%')
+        ->assertSee('Rangka kolom')
         ->assertSee(route('pembangunan.construction-stages.index'), false)
         ->assertDontSee('Input / Edit')
-        ->assertDontSee('Tambah Tahapan');
+        ->assertDontSee('Tambah Tahapan')
+        ->assertDontSee('Tambah Rincian');
 })->with([
     'team lead' => 'tl_pembangunan',
     'team member' => 'staff_pembangunan',

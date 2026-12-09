@@ -52,7 +52,7 @@
                             </th>
 
                             <th class="px-5 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500">
-                                Tahapan
+                                Nama Kelompok
                             </th>
 
                             <th class="px-5 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500">
@@ -60,7 +60,7 @@
                             </th>
 
                             <th class="px-5 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500">
-                                Deskripsi
+                                Rincian
                             </th>
 
                             <th class="px-5 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500">

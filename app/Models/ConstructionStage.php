@@ -35,6 +35,11 @@ class ConstructionStage extends Model
         return $this->hasMany(ConstructionProgress::class, 'stage_id');
     }
 
+    public function items(): HasMany
+    {
+        return $this->hasMany(ConstructionStageItem::class)->orderBy('order');
+    }
+
     public function property(): BelongsTo
     {
         return $this->belongsTo(Property::class);

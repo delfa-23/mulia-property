@@ -10,6 +10,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 use RuntimeException;
 
@@ -47,7 +48,7 @@ class PropertyController extends Controller
     public function constructionStages(): View
     {
         $properties = Property::query()
-            ->with(['constructionStages' => fn ($query) => $query->orderBy('order')])
+            ->with(['constructionStages' => fn ($query) => $query->with('items')->orderBy('order')])
             ->orderBy('name')
             ->get();
 
@@ -233,7 +234,21 @@ class PropertyController extends Controller
             'description' => ['nullable', 'string'],
         ]);
 
-        $constructionStage->update($validated);
+        DB::transaction(function () use ($constructionStage, $validated): void {
+            $lockedStage = ConstructionStage::query()
+                ->whereKey($constructionStage->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+            $itemWeight = round((float) $lockedStage->items()->sum('weight'), 2);
+
+            if (round((float) $validated['max_progress'], 2) < $itemWeight) {
+                throw ValidationException::withMessages([
+                    'max_progress' => 'Bobot kelompok tidak boleh lebih kecil dari total bobot rincian pekerjaan.',
+                ]);
+            }
+
+            $lockedStage->update($validated);
+        });
 
         return back()->with('success', 'Tahapan pembangunan berhasil diperbarui di '.$property->name.'.');
     }

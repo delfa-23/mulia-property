@@ -47,7 +47,7 @@ class PropertyOverviewController extends Controller
     public function constructionStages(): View
     {
         $properties = Property::query()
-            ->with(['constructionStages' => fn ($query) => $query->orderBy('order')])
+            ->with(['constructionStages' => fn ($query) => $query->with('items')->orderBy('order')])
             ->orderBy('name')
             ->get();
 

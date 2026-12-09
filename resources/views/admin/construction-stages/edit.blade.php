@@ -1,4 +1,4 @@
-<x-layouts::app :title="'Edit Tahapan Pembangunan'">
+<x-layouts::app :title="'Edit Kelompok Pembangunan'">
 
     <div class="mx-auto max-w-2xl space-y-6">
 
@@ -11,7 +11,7 @@
             </a>
 
             <h1 class="mt-2 text-2xl font-bold text-gray-900 dark:text-white">
-                Edit Tahapan Pembangunan
+                Edit Kelompok Pembangunan
             </h1>
         </div>
 
@@ -31,7 +31,7 @@
                         for="name"
                         class="block text-sm font-medium text-gray-700 dark:text-zinc-300"
                     >
-                        Nama Tahapan
+                        Nama Kelompok
                     </label>
 
                     <input
@@ -97,7 +97,7 @@
                         for="description"
                         class="block text-sm font-medium text-gray-700 dark:text-zinc-300"
                     >
-                        Deskripsi
+                        Rincian
                     </label>
 
                     <textarea
