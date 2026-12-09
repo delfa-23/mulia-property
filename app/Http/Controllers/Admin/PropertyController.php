@@ -51,7 +51,10 @@ class PropertyController extends Controller
             ->orderBy('name')
             ->get();
 
-        return view('pembangunan.construction-stages.index', compact('properties'));
+        return view('pembangunan.construction-stages.index', [
+            'properties' => $properties,
+            'canManageStages' => true,
+        ]);
     }
 
     public function create(): View

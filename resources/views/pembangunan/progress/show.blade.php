@@ -5,6 +5,7 @@
         $nilaiProgress = $lot->constructionProgressValue();
         $depiasi = $rab - $nilaiProgress;
         $progressFisik = $lot->constructionProgressPercentage();
+        $totalStageWeight = (float) $stages->sum('max_progress');
         $isAdmin = auth()->user()->isAdmin();
 
         $booking = $lot->bookings->first();
@@ -291,121 +292,253 @@
 
 
         {{-- TAHAPAN PEMBANGUNAN --}}
-        <div class="mt-6 overflow-hidden rounded-xl border border-zinc-200 bg-white dark:border-zinc-700 dark:bg-zinc-900">
+        <section class="overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-sm dark:border-zinc-700 dark:bg-zinc-900">
+            <header class="border-b border-zinc-200 px-4 py-5 sm:px-6 dark:border-zinc-700">
+                <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+                    <div>
+                        <p class="text-xs font-semibold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
+                            Laporan Progress Pembangunan
+                        </p>
+                        <h2 class="mt-1 text-xl font-bold text-zinc-900 dark:text-white">
+                            {{ $property->name }} · {{ $block->name }}/{{ $lot->lot_number }}
+                        </h2>
+                        <p class="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
+                            Catat progress tiap tahapan dari kondisi pekerjaan di lapangan.
+                        </p>
+                    </div>
+                    <div class="grid grid-cols-2 gap-3 sm:min-w-64">
+                        <div class="rounded-lg bg-emerald-50 px-3 py-2 dark:bg-emerald-950/40">
+                            <p class="text-xs text-emerald-800 dark:text-emerald-300">Progress total</p>
+                            <p class="mt-1 text-lg font-bold text-emerald-900 dark:text-emerald-200">
+                                {{ number_format($progressFisik, 2) }}%
+                            </p>
+                        </div>
+                        <div class="rounded-lg bg-zinc-100 px-3 py-2 dark:bg-zinc-800">
+                            <p class="text-xs text-zinc-600 dark:text-zinc-300">Total bobot</p>
+                            <p class="mt-1 text-lg font-bold text-zinc-900 dark:text-white">
+                                {{ number_format($totalStageWeight, 2) }}%
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </header>
 
-            <div class="border-b border-zinc-200 px-6 py-4 dark:border-zinc-700">
-                <h2 class="text-lg font-semibold">
-                    Tahapan Pembangunan
-                </h2>
-
-                <p class="mt-1 text-sm text-zinc-500">
-                    Isi progress pekerjaan 0–100%. Bobot hasil tiap tahap adalah progress dikalikan bobot tahap.
-                </p>
+            <div class="border-b border-zinc-200 bg-zinc-50 px-4 py-3 text-sm text-zinc-600 sm:px-6 dark:border-zinc-700 dark:bg-zinc-800/60 dark:text-zinc-300">
+                <span class="font-semibold text-zinc-800 dark:text-zinc-100">Cara mengisi:</span>
+                pilih <span class="font-semibold">Tambah Progress</span>, lalu masukkan persentase pekerjaan yang sudah selesai (0–100%).
+                Kontribusi tahapan dihitung otomatis dari progress × bobot.
             </div>
 
-            <div class="overflow-x-auto">
-                <table class="w-full text-left text-sm">
-                    <thead class="bg-zinc-50 dark:bg-zinc-800">
-                        <tr>
-                            <th class="bg-green-50 px-6 py-3 text-green-800">Tahapan</th>
-                            <th class="bg-green-50 px-6 py-3 text-green-800">Bobot</th>
-                            <th class="bg-orange-50 px-6 py-3 text-orange-800">Progress</th>
-                            <th class="bg-red-50 px-6 py-3 text-red-800">Bobot Hasil</th>
-                            <th class="px-6 py-3">Catatan</th>
-                            <th class="px-6 py-3">Terakhir Update</th>
-                            <th class="px-6 py-3 text-right">Aksi</th>
-                        </tr>
-                    </thead>
+            @if($stages->isEmpty())
+                <div class="px-6 py-12 text-center">
+                    <p class="font-medium text-zinc-900 dark:text-white">Tahapan pembangunan belum diatur.</p>
+                    <p class="mt-1 text-sm text-zinc-500 dark:text-zinc-400">Hubungi admin untuk menyiapkan tahapan dan bobot pekerjaan.</p>
+                </div>
+            @else
+                <div class="space-y-3 p-4 md:hidden">
+                    @foreach($stages as $stage)
+                        @php
+                            $progressData = $lot->constructionProgresses
+                                ->firstWhere('stage_id', $stage->id);
+                            $stageProgress = (float) ($progressData?->progress ?? 0);
+                            $weightedProgress = $progressData?->weightedProgressPercentage() ?? 0;
+                            $stageStatus = $stageProgress >= 100
+                                ? 'Selesai'
+                                : ($stageProgress > 0 ? 'Sedang dikerjakan' : 'Belum dimulai');
+                        @endphp
 
-                    <tbody class="divide-y divide-zinc-200 dark:divide-zinc-700">
-
-                        @foreach($stages as $stage)
-
-                            @php
-                                $progressData = $lot->constructionProgresses
-                                    ->firstWhere('stage_id', $stage->id);
-                                $stageProgress = (float) ($progressData?->progress ?? 0);
-                                $weightedProgress = $progressData?->weightedProgressPercentage() ?? 0;
-                            @endphp
-
-                            <tr>
-                                <td class="bg-green-50/60 px-6 py-4">
-                                    <div class="font-medium">
-                                        {{ $stage->name }}
+                        <article class="rounded-xl border border-zinc-200 p-4 dark:border-zinc-700">
+                            <div class="flex items-start justify-between gap-3">
+                                <div class="flex min-w-0 gap-3">
+                                    <span class="flex size-8 shrink-0 items-center justify-center rounded-full bg-zinc-100 text-sm font-semibold text-zinc-700 dark:bg-zinc-800 dark:text-zinc-200">
+                                        {{ $stage->order }}
+                                    </span>
+                                    <div class="min-w-0">
+                                        <h3 class="font-semibold text-zinc-900 dark:text-white">{{ $stage->name }}</h3>
+                                        @if($stage->description)
+                                            <p class="mt-1 text-sm text-zinc-500 dark:text-zinc-400">{{ $stage->description }}</p>
+                                        @endif
                                     </div>
+                                </div>
+                                <span @class([
+                                    'shrink-0 rounded-full px-2.5 py-1 text-xs font-medium',
+                                    'bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300' => $stageProgress <= 0,
+                                    'bg-amber-100 text-amber-800 dark:bg-amber-950/50 dark:text-amber-300' => $stageProgress > 0 && $stageProgress < 100,
+                                    'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300' => $stageProgress >= 100,
+                                ])>
+                                    {{ $stageStatus }}
+                                </span>
+                            </div>
 
-                                    @if($stage->description)
-                                        <div class="mt-1 text-xs text-zinc-500">
-                                            {{ $stage->description }}
-                                        </div>
+                            <div class="mt-4 grid grid-cols-2 gap-3">
+                                <div class="rounded-lg bg-emerald-50 p-3 dark:bg-emerald-950/30">
+                                    <p class="text-xs text-emerald-800 dark:text-emerald-300">Bobot</p>
+                                    <p class="mt-1 font-semibold text-emerald-900 dark:text-emerald-200">{{ number_format((float) $stage->max_progress, 2) }}%</p>
+                                </div>
+                                <div class="rounded-lg bg-orange-50 p-3 dark:bg-orange-950/30">
+                                    <p class="text-xs text-orange-800 dark:text-orange-300">Progress aktual</p>
+                                    <p class="mt-1 font-semibold text-orange-900 dark:text-orange-200">{{ number_format($stageProgress, 2) }}%</p>
+                                </div>
+                            </div>
+
+                            <div class="mt-3">
+                                <div class="mb-1 flex justify-between text-xs text-zinc-500 dark:text-zinc-400">
+                                    <span>Bobot hasil</span>
+                                    <span class="font-semibold text-zinc-800 dark:text-zinc-200">{{ number_format($weightedProgress, 2) }}%</span>
+                                </div>
+                                <div class="h-2 overflow-hidden rounded-full bg-zinc-100 dark:bg-zinc-800">
+                                    <div
+                                        class="h-full rounded-full {{ $stageProgress >= 100 ? 'bg-emerald-600' : 'bg-orange-500' }}"
+                                        style="width: {{ min(100, max(0, $stageProgress)) }}%"
+                                    ></div>
+                                </div>
+                            </div>
+
+                            @if($progressData?->notes || $progressData?->updated_at)
+                                <div class="mt-3 border-t border-zinc-100 pt-3 text-xs text-zinc-500 dark:border-zinc-800 dark:text-zinc-400">
+                                    @if($progressData?->notes)
+                                        <p>{{ $progressData->notes }}</p>
                                     @endif
-                                </td>
-
-                                <td class="bg-green-50/60 px-6 py-4">
-                                    <span class="rounded-full bg-green-100 px-3 py-1 text-xs font-medium text-green-800">
-                                        {{ number_format((float) $stage->max_progress, 2) }}%
-                                    </span>
-                                </td>
-
-                                <td class="bg-orange-50/60 px-6 py-4">
-                                    <span class="font-semibold text-orange-800">
-                                        {{ number_format($stageProgress, 2) }}%
-                                    </span>
-                                </td>
-
-                                <td class="bg-red-50/60 px-6 py-4 font-semibold text-red-700 dark:text-red-300">
-                                    {{ number_format($weightedProgress, 2) }}%
-                                </td>
-
-                                <td class="px-6 py-4 text-sm text-zinc-600">
-                                    {{ $progressData?->notes ?: '-' }}
-                                </td>
-
-                                <td class="px-6 py-4 text-zinc-500">
-                                    @if($progressData)
-                                        {{ $progressData->updated_at?->format('d/m/Y H:i') }}
-                                    @else
-                                        -
+                                    @if($progressData?->updated_at)
+                                        <p @class(['mt-1' => $progressData?->notes])>Terakhir diperbarui: {{ $progressData->updated_at->format('d/m/Y H:i') }}</p>
                                     @endif
-                                </td>
+                                </div>
+                            @endif
 
-                                <td class="px-6 py-4 text-right">
-                                    <button
-                                        type="button"
-                                        @click="openEditModal($el)"
-                                        data-progress-id="{{ $progressData?->id }}"
-                                        data-stage-id="{{ $stage->id }}"
-                                        data-stage-name="{{ $stage->name }}"
-                                        data-stage-weight="{{ $stage->max_progress }}"
-                                        data-progress="{{ $progressData?->progress ?? 0 }}"
-                                        data-notes="{{ $progressData?->notes ?? '' }}"
-                                        class="rounded-lg bg-orange-600 px-4 py-2 text-sm font-medium text-white hover:bg-orange-700"
-                                    >
-                                        {{ $progressData ? 'Edit Progress' : 'Tambah Progress' }}
+                            <button
+                                type="button"
+                                @click="openEditModal($el)"
+                                data-progress-id="{{ $progressData?->id }}"
+                                data-stage-id="{{ $stage->id }}"
+                                data-stage-name="{{ $stage->name }}"
+                                data-stage-weight="{{ $stage->max_progress }}"
+                                data-progress="{{ $progressData?->progress ?? 0 }}"
+                                data-notes="{{ $progressData?->notes ?? '' }}"
+                                class="mt-4 w-full rounded-lg bg-orange-600 px-4 py-3 text-sm font-semibold text-white hover:bg-orange-700"
+                            >
+                                {{ $progressData ? 'Edit Progress' : 'Tambah Progress' }}
+                            </button>
+                            @if($progressData && $isAdmin)
+                                <form
+                                    method="POST"
+                                    action="{{ route('pembangunan.progress.records.destroy', [$property, $block, $lot, $progressData]) }}"
+                                    class="mt-2"
+                                    onsubmit="return confirm('Hapus progress tahap ini? Riwayat perubahan tetap disimpan.')"
+                                >
+                                    @csrf
+                                    @method('DELETE')
+                                    <button type="submit" class="w-full rounded-lg border border-red-200 px-4 py-2.5 text-sm font-medium text-red-600 hover:bg-red-50 dark:border-red-900 dark:text-red-400 dark:hover:bg-red-900/20">
+                                        Hapus Progress
                                     </button>
-                                    @if($progressData && $isAdmin)
-                                        <form
-                                            method="POST"
-                                            action="{{ route('pembangunan.progress.records.destroy', [$property, $block, $lot, $progressData]) }}"
-                                            class="mt-2"
-                                            onsubmit="return confirm('Hapus progress tahap ini? Riwayat perubahan tetap disimpan.')"
-                                        >
-                                            @csrf
-                                            @method('DELETE')
-                                            <button type="submit" class="rounded-lg border border-red-200 px-3 py-2 text-xs font-medium text-red-600 hover:bg-red-50">
-                                                Hapus
-                                            </button>
-                                        </form>
-                                    @endif
-                                </td>
+                                </form>
+                            @endif
+                        </article>
+                    @endforeach
+                </div>
+
+                <div class="hidden overflow-x-auto md:block">
+                    <table class="min-w-full text-left text-sm">
+                        <thead class="bg-zinc-50 dark:bg-zinc-800">
+                            <tr>
+                                <th class="w-16 px-4 py-3 text-center text-xs font-semibold uppercase tracking-wide text-zinc-500">No</th>
+                                <th class="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-zinc-500">Uraian Pekerjaan</th>
+                                <th class="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-emerald-800 dark:text-emerald-300">Bobot</th>
+                                <th class="min-w-40 px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-orange-800 dark:text-orange-300">Progress</th>
+                                <th class="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-red-800 dark:text-red-300">Bobot Hasil</th>
+                                <th class="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-zinc-500">Terakhir Update</th>
+                                <th class="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-zinc-500">Aksi</th>
                             </tr>
-
-                        @endforeach
-
-                    </tbody>
-                </table>
-            </div>
-        </div>
+                        </thead>
+                        <tbody class="divide-y divide-zinc-200 dark:divide-zinc-700">
+                            @foreach($stages as $stage)
+                                @php
+                                    $progressData = $lot->constructionProgresses
+                                        ->firstWhere('stage_id', $stage->id);
+                                    $stageProgress = (float) ($progressData?->progress ?? 0);
+                                    $weightedProgress = $progressData?->weightedProgressPercentage() ?? 0;
+                                @endphp
+                                <tr class="hover:bg-zinc-50 dark:hover:bg-zinc-800/50">
+                                    <td class="px-4 py-4 text-center font-medium text-zinc-500">{{ $stage->order }}</td>
+                                    <td class="min-w-64 px-4 py-4">
+                                        <p class="font-semibold text-zinc-900 dark:text-white">{{ $stage->name }}</p>
+                                        @if($stage->description)
+                                            <p class="mt-1 text-xs text-zinc-500 dark:text-zinc-400">{{ $stage->description }}</p>
+                                        @endif
+                                        @if($progressData?->notes)
+                                            <p class="mt-1 text-xs text-zinc-600 dark:text-zinc-300">Catatan: {{ $progressData->notes }}</p>
+                                        @endif
+                                    </td>
+                                    <td class="whitespace-nowrap px-4 py-4 text-right font-medium text-emerald-800 dark:text-emerald-300">
+                                        {{ number_format((float) $stage->max_progress, 2) }}%
+                                    </td>
+                                    <td class="px-4 py-4">
+                                        <div class="flex items-center justify-end gap-3">
+                                            <div class="h-2 w-24 overflow-hidden rounded-full bg-zinc-100 dark:bg-zinc-700">
+                                                <div
+                                                    class="h-full rounded-full {{ $stageProgress >= 100 ? 'bg-emerald-600' : 'bg-orange-500' }}"
+                                                    style="width: {{ min(100, max(0, $stageProgress)) }}%"
+                                                ></div>
+                                            </div>
+                                            <span class="w-16 text-right font-semibold text-orange-800 dark:text-orange-300">
+                                                {{ number_format($stageProgress, 2) }}%
+                                            </span>
+                                        </div>
+                                    </td>
+                                    <td class="whitespace-nowrap px-4 py-4 text-right font-semibold text-red-700 dark:text-red-300">
+                                        {{ number_format($weightedProgress, 2) }}%
+                                    </td>
+                                    <td class="whitespace-nowrap px-4 py-4 text-zinc-500 dark:text-zinc-400">
+                                        {{ $progressData?->updated_at?->format('d/m/Y H:i') ?? '-' }}
+                                    </td>
+                                    <td class="whitespace-nowrap px-4 py-4 text-right">
+                                        <button
+                                            type="button"
+                                            @click="openEditModal($el)"
+                                            data-progress-id="{{ $progressData?->id }}"
+                                            data-stage-id="{{ $stage->id }}"
+                                            data-stage-name="{{ $stage->name }}"
+                                            data-stage-weight="{{ $stage->max_progress }}"
+                                            data-progress="{{ $progressData?->progress ?? 0 }}"
+                                            data-notes="{{ $progressData?->notes ?? '' }}"
+                                            class="rounded-lg bg-orange-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-orange-700"
+                                        >
+                                            {{ $progressData ? 'Edit Progress' : 'Tambah Progress' }}
+                                        </button>
+                                        @if($progressData && $isAdmin)
+                                            <form
+                                                method="POST"
+                                                action="{{ route('pembangunan.progress.records.destroy', [$property, $block, $lot, $progressData]) }}"
+                                                class="mt-2"
+                                                onsubmit="return confirm('Hapus progress tahap ini? Riwayat perubahan tetap disimpan.')"
+                                            >
+                                                @csrf
+                                                @method('DELETE')
+                                                <button type="submit" class="rounded-lg border border-red-200 px-3 py-2 text-xs font-medium text-red-600 hover:bg-red-50 dark:border-red-900 dark:text-red-400 dark:hover:bg-red-900/20">
+                                                    Hapus
+                                                </button>
+                                            </form>
+                                        @endif
+                                    </td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                        <tfoot class="border-t-2 border-zinc-300 bg-zinc-50 font-semibold dark:border-zinc-600 dark:bg-zinc-800">
+                            <tr>
+                                <td colspan="2" class="px-4 py-4 text-right text-zinc-900 dark:text-white">Total</td>
+                                <td class="whitespace-nowrap px-4 py-4 text-right text-emerald-800 dark:text-emerald-300">
+                                    {{ number_format($totalStageWeight, 2) }}%
+                                </td>
+                                <td class="px-4 py-4 text-right text-orange-800 dark:text-orange-300">—</td>
+                                <td class="whitespace-nowrap px-4 py-4 text-right text-red-700 dark:text-red-300">
+                                    {{ number_format($progressFisik, 2) }}%
+                                </td>
+                                <td colspan="2"></td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            @endif
+        </section>
 
         <div class="mt-6 rounded-xl border border-zinc-200 bg-white p-6 shadow-sm">
     <div class="mb-5">

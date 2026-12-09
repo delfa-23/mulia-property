@@ -89,6 +89,15 @@
                             >
                                 Perumahan, Blok & Kavling
                             </flux:sidebar.item>
+
+                            <flux:sidebar.item
+                                icon="building-office"
+                                :href="route('pembangunan.construction-stages.index')"
+                                :current="request()->routeIs('pembangunan.construction-stages.*')"
+                                wire:navigate
+                            >
+                                Tahapan & Bobot Progress
+                            </flux:sidebar.item>
                         @endif
 
                         @if(auth()->user()->role === 'admin')

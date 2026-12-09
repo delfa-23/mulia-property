@@ -440,6 +440,51 @@ test('construction staff can fill progress but cannot manage construction stages
     ]);
 });
 
+test('pembangunan team leads and staff can view the construction stage report without edit controls', function (string $role) {
+    $division = Division::firstOrCreate(
+        ['slug' => 'pembangunan'],
+        ['name' => 'Pembangunan', 'is_active' => true]
+    );
+    $user = User::factory()->create([
+        'role' => $role,
+        'division_id' => $division->id,
+    ]);
+    $property = Property::create(['name' => 'Perumahan Laporan Progress']);
+    $property->constructionStages()->create([
+        'name' => 'Pekerjaan Pondasi',
+        'order' => 1,
+        'max_progress' => 30,
+    ]);
+
+    $this->actingAs($user)
+        ->get(route('pembangunan.construction-stages.index'))
+        ->assertSee('Uraian Pekerjaan')
+        ->assertSee($property->name)
+        ->assertSee('Pekerjaan Pondasi')
+        ->assertSee('30.00%')
+        ->assertSee(route('pembangunan.construction-stages.index'), false)
+        ->assertDontSee('Input / Edit')
+        ->assertDontSee('Tambah Tahapan');
+})->with([
+    'team lead' => 'tl_pembangunan',
+    'team member' => 'staff_pembangunan',
+]);
+
+test('staff from another division cannot view the construction stage report', function () {
+    $division = Division::firstOrCreate(
+        ['slug' => 'marketing'],
+        ['name' => 'Marketing', 'is_active' => true]
+    );
+    $user = User::factory()->create([
+        'role' => 'staff_marketing',
+        'division_id' => $division->id,
+    ]);
+
+    $this->actingAs($user)
+        ->get(route('pembangunan.construction-stages.index'))
+        ->assertForbidden();
+});
+
 test('admin cannot edit a property construction stage owned by another property', function () {
     $user = createPropertyManagementUser();
     $property = Property::create(['name' => 'Perumahan Pertama']);

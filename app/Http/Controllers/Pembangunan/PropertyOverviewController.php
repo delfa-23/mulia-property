@@ -43,4 +43,17 @@ class PropertyOverviewController extends Controller
             'propertyId' => isset($validated['property_id']) ? (int) $validated['property_id'] : null,
         ]);
     }
+
+    public function constructionStages(): View
+    {
+        $properties = Property::query()
+            ->with(['constructionStages' => fn ($query) => $query->orderBy('order')])
+            ->orderBy('name')
+            ->get();
+
+        return view('pembangunan.construction-stages.index', [
+            'properties' => $properties,
+            'canManageStages' => false,
+        ]);
+    }
 }

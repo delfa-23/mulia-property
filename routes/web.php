@@ -246,6 +246,9 @@ Route::prefix('pembangunan')
         Route::get('/properties', [PropertyOverviewController::class, 'index'])
             ->name('properties.index');
 
+        Route::get('/construction-stages', [PropertyOverviewController::class, 'constructionStages'])
+            ->name('construction-stages.index');
+
         Route::get('/progress/preview', [ProgressController::class, 'preview'])
             ->name('progress.preview');
 
