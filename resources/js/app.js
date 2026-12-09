@@ -1,4 +1,5 @@
 import { Alpine, Livewire } from '../../vendor/livewire/livewire/dist/livewire.esm';
+import { detectSiteplanLots } from './site-plan-detector';
 
 const normalizeCurrencyValue = (value) => {
 	const [integerPart, ...decimalParts] = String(value).replace(/[^\d,]/g, '').split(',');
@@ -1092,6 +1093,11 @@ const initializeSitePlanEditors = () => {
 		const draft = form.querySelector('[data-site-plan-draft]');
 		const drawStatus = form.querySelector('[data-site-plan-draw-status]');
 		const saveButton = form.querySelector('[data-site-plan-save]');
+		const detectButton = form.querySelector('[data-site-plan-detect]');
+		const manualToggleButton = form.querySelector('[data-site-plan-manual-toggle]');
+		const detectionImage = form.querySelector('[data-site-plan-detection-image]');
+		const detectionCandidates = form.querySelector('[data-site-plan-candidates]');
+		const detectionStatus = form.querySelector('[data-site-plan-detection-status]');
 		const confirmDialog = form.querySelector('[data-site-plan-confirm]');
 		const confirmLotLabel = form.querySelector('[data-site-plan-confirm-lot]');
 		const confirmCancel = form.querySelector('[data-site-plan-confirm-cancel]');
@@ -1104,6 +1110,7 @@ const initializeSitePlanEditors = () => {
 		let activePointerId = null;
 		let hasArea = false;
 		let pendingArea = false;
+		let manualDrawingEnabled = false;
 		let overwriteConfirmed = false;
 		let isSaving = false;
 
@@ -1158,7 +1165,9 @@ const initializeSitePlanEditors = () => {
 				setCoordinates(area);
 				showArea(area);
 				lotPicker.hidden = false;
-				drawStatus.textContent = 'Kotak tersimpan dimuat. Tarik ulang untuk mengubahnya, atau pilih kavling lain.';
+				drawStatus.textContent = manualDrawingEnabled
+					? 'Kotak tersimpan dimuat. Tarik ulang untuk mengubahnya, atau pilih kavling lain.'
+					: 'Kotak tersimpan dimuat. Aktifkan mode manual untuk mengubahnya, atau pilih kavling lain.';
 			} else {
 				Object.values(coordinateInputs).forEach((input) => {
 					input.value = '';
@@ -1166,8 +1175,12 @@ const initializeSitePlanEditors = () => {
 				draft.hidden = true;
 				hasArea = false;
 				drawStatus.textContent = option?.value
-					? 'Kavling dipilih. Tarik kotaknya pada denah.'
-					: 'Tarik kotak pada denah untuk mulai memetakan kavling.';
+					? manualDrawingEnabled
+						? 'Kavling dipilih. Tarik kotaknya pada denah.'
+						: 'Kavling dipilih. Klik kotak terdeteksi untuk memilih area.'
+					: manualDrawingEnabled
+						? 'Tarik kotak pada denah untuk mulai memetakan kavling.'
+						: 'Klik kotak terdeteksi untuk memilih area kavling.';
 			}
 			updateSaveButton();
 		};
@@ -1185,15 +1198,122 @@ const initializeSitePlanEditors = () => {
 			width: Math.abs(second.x - first.x),
 			height: Math.abs(second.y - first.y),
 		});
+		const detectLots = () => {
+			detectionCandidates.replaceChildren();
+
+			try {
+				if (! detectionImage?.complete || ! detectionImage.naturalWidth) {
+					detectionStatus.textContent = 'Menunggu gambar siteplan siap dipindai...';
+
+					return;
+				}
+
+				const candidates = detectSiteplanLots(detectionImage);
+				const availableCandidates = candidates.filter((candidate) => {
+					const centerX = candidate.left + candidate.width / 2;
+					const centerY = candidate.top + candidate.height / 2;
+
+					return ! Array.from(canvas.querySelectorAll('[data-site-plan-mapped-lot]')).some((marker) => {
+						const x = Number(marker.dataset.x);
+						const y = Number(marker.dataset.y);
+						const width = Number(marker.dataset.width);
+						const height = Number(marker.dataset.height);
+
+						return centerX >= x && centerX <= x + width
+							&& centerY >= y && centerY <= y + height;
+					});
+				});
+
+				availableCandidates.forEach((candidate, index) => {
+					const button = document.createElement('button');
+					button.type = 'button';
+					button.dataset.sitePlanCandidate = '';
+					button.setAttribute('aria-label', `Pilih kotak kavling ${index + 1}`);
+					button.textContent = String(index + 1);
+					button.className = 'pointer-events-auto absolute grid place-items-center border-2 border-dashed border-orange-700 bg-orange-500/60 text-xs font-bold text-white shadow';
+					button.style.left = `${candidate.left}%`;
+					button.style.top = `${candidate.top}%`;
+					button.style.width = `${candidate.width}%`;
+					button.style.height = `${candidate.height}%`;
+					button.addEventListener('pointerdown', (event) => event.stopPropagation());
+					button.addEventListener('click', (event) => {
+						event.stopPropagation();
+						pendingArea = true;
+						setCoordinates({
+							x: candidate.left,
+							y: candidate.top,
+							width: candidate.width,
+							height: candidate.height,
+						});
+						showArea({
+							x: candidate.left,
+							y: candidate.top,
+							width: candidate.width,
+							height: candidate.height,
+						});
+						lotPicker.hidden = false;
+						lotSelect.focus();
+						drawStatus.textContent = 'Pilih kavling untuk kotak terdeteksi, lalu simpan.';
+						updateSaveButton();
+					});
+					detectionCandidates.append(button);
+				});
+
+				detectionStatus.textContent = availableCandidates.length > 0
+					? `${availableCandidates.length} kotak terdeteksi. Pilih kotak, lalu hubungkan dengan kavling.`
+					: candidates.length > 0
+						? 'Semua kotak terdeteksi sudah memiliki kavling.'
+						: 'Kotak kavling belum terdeteksi dengan jelas. Gunakan mode manual jika diperlukan.';
+			} catch (error) {
+				detectionStatus.textContent = error instanceof DOMException && error.name === 'SecurityError'
+					? 'Siteplan eksternal tidak dapat dipindai. Unggah file gambar agar deteksi otomatis tersedia.'
+					: error.message || 'Siteplan gagal dipindai.';
+			}
+		};
+		const setManualDrawingMode = (enabled) => {
+			manualDrawingEnabled = enabled;
+			canvas.dataset.sitePlanMode = enabled ? 'manual' : 'detect';
+			canvas.classList.toggle('cursor-crosshair', enabled);
+			manualToggleButton?.setAttribute('aria-pressed', String(enabled));
+			if (manualToggleButton) {
+				manualToggleButton.textContent = enabled ? 'Pilih kotak otomatis' : 'Tarik manual';
+			}
+			detectionCandidates.replaceChildren();
+
+			if (enabled) {
+				detectionStatus.textContent = 'Mode manual aktif.';
+				drawStatus.textContent = 'Tarik kotak pada denah untuk memilih area kavling.';
+
+				return;
+			}
+
+			drawStatus.textContent = 'Klik kotak terdeteksi untuk memilih area kavling.';
+			detectLots();
+		};
 
 		lotSelect.addEventListener('change', () => {
 			updateFormAction();
 			loadSelectedArea();
 		});
+		detectButton?.addEventListener('click', () => setManualDrawingMode(false));
+		manualToggleButton?.addEventListener('click', () => {
+			setManualDrawingMode(! manualDrawingEnabled);
+		});
+		detectionImage?.addEventListener('load', () => {
+			if (! manualDrawingEnabled) {
+				detectLots();
+			}
+		});
+		detectionImage?.addEventListener('error', () => {
+			detectionStatus.textContent = 'Gambar siteplan gagal dimuat. Periksa file gambar lalu coba lagi.';
+		});
+		if (detectionImage?.complete && detectionImage.naturalWidth > 0) {
+			detectLots();
+		}
 		updateSaveButton();
 
 		canvas.addEventListener('pointerdown', (event) => {
-			if (event.button !== 0) {
+			if (! manualDrawingEnabled || event.button !== 0) {
 				return;
 			}
 
@@ -1333,6 +1453,10 @@ const initializeSitePlanEditors = () => {
 					box.style.top = `${coordinates.y}%`;
 					box.style.width = `${coordinates.width}%`;
 					box.style.height = `${coordinates.height}%`;
+					box.dataset.x = coordinates.x;
+					box.dataset.y = coordinates.y;
+					box.dataset.width = coordinates.width;
+					box.dataset.height = coordinates.height;
 
 					const selectedOption = currentOption();
 					selectedOption.dataset.x = coordinates.x;
@@ -1364,7 +1488,10 @@ const initializeSitePlanEditors = () => {
 					pendingArea = false;
 					drawStatus.textContent = Number(result.mapped_lot_count) === Number(result.total_lot_count)
 						? 'Semua kavling sudah ditandai.'
-						: `${result.message} Gambar kotak berikutnya.`;
+						: `${result.message} ${manualDrawingEnabled ? 'Gambar kotak berikutnya.' : 'Pilih kotak terdeteksi berikutnya.'}`;
+					if (! manualDrawingEnabled) {
+						detectLots();
+					}
 				})
 				.catch((error) => {
 					console.error('Site plan mapping failed:', error);

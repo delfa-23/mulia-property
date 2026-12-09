@@ -21,6 +21,12 @@ class SitePlanBrowserController extends Controller
         $selectedProperty = isset($validated['property_id'])
             ? $properties->firstWhere('id', (int) $validated['property_id'])
             : null;
+        $sitePlanPaths = $selectedProperty?->sitePlanPaths() ?? [];
+        $requestedSitePlanPath = $request->query('site_plan_image');
+        $selectedSitePlanPath = is_string($requestedSitePlanPath)
+            && in_array($requestedSitePlanPath, $sitePlanPaths, true)
+            ? $requestedSitePlanPath
+            : ($sitePlanPaths[0] ?? null);
         $lots = $selectedProperty
             ? $selectedProperty->lots()
                 ->with([
@@ -36,7 +42,7 @@ class SitePlanBrowserController extends Controller
             : collect();
         $sitePlanAreas = $selectedProperty
             ? $selectedProperty->sitePlanAreas()
-                ->where('site_plan_path', $selectedProperty->site_plan_path)
+                ->where('site_plan_path', $selectedSitePlanPath)
                 ->with([
                     'lot.block',
                     'lot.currentProgressReport',
@@ -58,7 +64,10 @@ class SitePlanBrowserController extends Controller
         };
         $manageUrl = match ($routePrefix) {
             'admin' => $selectedProperty
-                ? route('admin.properties.edit', $selectedProperty).($selectedProperty->site_plan_path ? '#site-plan-editor' : '#site-plan-upload')
+                ? route('admin.properties.edit', [
+                    'property' => $selectedProperty,
+                    'site_plan_image' => $selectedSitePlanPath,
+                ]).($selectedSitePlanPath ? '#site-plan-editor' : '#site-plan-upload')
                 : null,
             'marketing' => null,
             default => null,
@@ -67,6 +76,13 @@ class SitePlanBrowserController extends Controller
         return view('site-plans.browser', [
             'properties' => $properties,
             'property' => $selectedProperty,
+            'sitePlanImages' => $selectedProperty
+                ? array_map(
+                    fn (string $path): array => ['path' => $path, 'url' => $selectedProperty->sitePlanUrl($path)],
+                    $sitePlanPaths,
+                )
+                : [],
+            'sitePlanPath' => $selectedSitePlanPath,
             'lots' => $lots,
             'sitePlanAreas' => $sitePlanAreas,
             'indexRoute' => $indexRoute,

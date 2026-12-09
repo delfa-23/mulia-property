@@ -22,6 +22,7 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
         $middleware->preventRequestForgery(except: [
             'webhooks/midtrans/notifications',
+            'api/v1/siteplans/*',
         ]);
 
         $middleware->alias([

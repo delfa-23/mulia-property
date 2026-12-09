@@ -1,5 +1,6 @@
 @props([
     'property' => null,
+    'sitePlanPath' => null,
     'lots' => collect(),
     'areas' => collect(),
     'selectedLotId' => null,
@@ -12,6 +13,10 @@
 
 @php
     $lotStatuses = collect(config('lot_statuses'))->except(['finish', 'cancelled'])->all();
+    $sitePlanPath ??= $property?->sitePlanPaths()[0] ?? null;
+    $positionForLot = fn ($lot) => $lot->site_plan_positions[$sitePlanPath] ?? (
+        $sitePlanPath === $property?->site_plan_path ? $lot->map_coordinates : null
+    );
     $visibleLotStatus = fn (string $status): string => match ($status) {
         'finish' => 'akad',
         'cancelled' => 'blocked',
@@ -19,7 +24,7 @@
     };
     $mappedLotIds = $areas->whereNotNull('lot_id')->pluck('lot_id');
     $legacyMappedLots = $lots
-        ->filter(fn ($lot): bool => is_array($lot->map_coordinates) && ! $mappedLotIds->contains($lot->id))
+        ->filter(fn ($lot): bool => is_array($positionForLot($lot)) && ! $mappedLotIds->contains($lot->id))
         ->values();
     $mappedLotCount = $mappedLotIds->merge($legacyMappedLots->pluck('id'))->unique()->count();
 @endphp
@@ -47,7 +52,7 @@
         <p class="rounded-lg border border-dashed border-slate-300 bg-slate-50 px-4 py-8 text-center text-sm text-slate-500">
             Pilih perumahan pada filter di atas, lalu tekan Terapkan untuk melihat denahnya.
         </p>
-    @elseif(!$property->site_plan_path)
+    @elseif(!$sitePlanPath)
         <p class="rounded-lg border border-dashed border-slate-300 bg-slate-50 px-4 py-8 text-center text-sm text-slate-500">
             Denah belum diunggah untuk perumahan ini.
             @if($manageUrl)
@@ -65,7 +70,7 @@
                 </div>
                 <div data-site-plan-viewport class="min-w-0 overflow-auto rounded-lg border border-slate-200 bg-slate-50 p-2">
                     <div data-site-plan-zoom-content class="relative min-w-160" style="width: 100%;">
-                        <img src="{{ $property->sitePlanUrl() }}" alt="Denah {{ $property->name }}" class="block h-auto w-full select-none" draggable="false">
+                        <img src="{{ $property->sitePlanUrl($sitePlanPath) }}" alt="Denah {{ $property->name }}" class="block h-auto w-full select-none" draggable="false">
                         <svg viewBox="0 0 100 100" preserveAspectRatio="none" class="absolute inset-0 h-full w-full overflow-visible" aria-label="Area siteplan">
                             @foreach($areas as $area)
                                 @php
@@ -118,7 +123,7 @@
                             @endforeach
                             @foreach($legacyMappedLots as $lot)
                                 @php
-                                    $coordinates = $lot->map_coordinates;
+                                    $coordinates = $positionForLot($lot);
                                     $status = $lotStatuses[$visibleLotStatus($lot->status)] ?? ['label' => ucfirst($lot->status), 'color' => '#64748b', 'fill' => '#94a3b8'];
                                     $label = $lot->block->name.'/'.$lot->lot_number;
                                     $booking = $lot->bookings->first();
@@ -230,7 +235,7 @@
                         </div>
                         <div>
                             <p class="mb-1 text-xs font-semibold uppercase tracking-wide text-slate-500">Denah Perumahan</p>
-                            <img src="{{ $property->sitePlanUrl() }}" alt="Denah {{ $property->name }}" class="aspect-4/3 w-full rounded-lg bg-slate-100 object-contain">
+                            <img src="{{ $property->sitePlanUrl($sitePlanPath) }}" alt="Denah {{ $property->name }}" class="aspect-4/3 w-full rounded-lg bg-slate-100 object-contain">
                         </div>
                     </div>
 

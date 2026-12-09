@@ -23,6 +23,18 @@
                     @endforeach
                 </select>
             </div>
+            @if($property && count($sitePlanImages) > 0)
+                <div class="w-full max-w-sm space-y-1.5">
+                    <label for="site-plan-image" class="block text-sm font-medium text-zinc-700">Gambar siteplan</label>
+                    <select id="site-plan-image" name="site_plan_image" class="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2.5 text-sm dark:border-zinc-700 dark:bg-zinc-900">
+                        @foreach($sitePlanImages as $sitePlanImage)
+                            <option value="{{ $sitePlanImage['path'] }}" @selected($sitePlanImage['path'] === $sitePlanPath)>
+                                Siteplan {{ $loop->iteration }}
+                            </option>
+                        @endforeach
+                    </select>
+                </div>
+            @endif
             <button type="submit" class="rounded-lg bg-[#10233D] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#1e3a5f]">
                 Tampilkan denah
             </button>
@@ -31,12 +43,13 @@
         @if($property)
             <x-site-plan-map
                 :property="$property"
+                :site-plan-path="$sitePlanPath"
                 :lots="$lots"
                 :areas="$sitePlanAreas"
                 :manage-url="$manageUrl"
                 :dashboard-url="route($indexRoute)"
                 detail-mode="modal"
-                :management-role="$routePrefix"
+                :management-role="$managementRole"
             />
         @else
             <p class="rounded-lg border border-dashed border-zinc-300 bg-white px-4 py-10 text-center text-sm text-zinc-500">

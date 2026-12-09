@@ -74,7 +74,9 @@ class PropertyController extends Controller
         unset($validated['site_plan']);
 
         if ($sitePlan !== null) {
-            $validated['site_plan_path'] = $this->storeSitePlan($sitePlan);
+            $sitePlanPath = $this->storeSitePlan($sitePlan);
+            $validated['site_plan_path'] = $sitePlanPath;
+            $validated['site_plan_images'] = [$sitePlanPath];
         }
 
         $property = Property::create($validated);
@@ -84,13 +86,26 @@ class PropertyController extends Controller
             ->with('success', 'Property berhasil dibuat.');
     }
 
-    public function edit(Property $property): View
+    public function edit(Request $request, Property $property): View
     {
         $lots = $property->lots()
             ->with('block')
             ->orderBy('lot_number')
             ->get();
-        $mappedLots = $lots->whereNotNull('map_coordinates');
+        $sitePlanPaths = $property->sitePlanPaths();
+        $requestedSitePlanPath = $request->query('site_plan_image');
+        $selectedSitePlanPath = is_string($requestedSitePlanPath)
+            && in_array($requestedSitePlanPath, $sitePlanPaths, true)
+            ? $requestedSitePlanPath
+            : ($sitePlanPaths[0] ?? null);
+        $mappedLots = $lots->filter(fn ($lot): bool => $selectedSitePlanPath !== null
+            && (
+                is_array($lot->site_plan_positions[$selectedSitePlanPath] ?? null)
+                || (
+                    $selectedSitePlanPath === $property->site_plan_path
+                    && is_array($lot->map_coordinates)
+                )
+            ));
         $mappedLotCount = $mappedLots->count();
         $blocks = $property->blocks()->withCount('lots')->orderBy('name')->get();
         $mappedLotCountsByBlock = $mappedLots->countBy('block_id');
@@ -108,7 +123,12 @@ class PropertyController extends Controller
             'mappedLotCount' => $mappedLotCount,
             'mappedLotCountsByBlock' => $mappedLotCountsByBlock,
             'incompleteBlocks' => $incompleteBlocks,
-            'hasSitePlan' => filled($property->site_plan_path),
+            'hasSitePlan' => $sitePlanPaths !== [],
+            'sitePlanImages' => array_map(
+                fn (string $path): array => ['path' => $path, 'url' => $property->sitePlanUrl($path)],
+                $sitePlanPaths,
+            ),
+            'selectedSitePlanPath' => $selectedSitePlanPath,
             'hasLots' => $hasLots,
             'allLotsMapped' => $hasLots && $mappedLotCount === $lots->count(),
             'coordinateRoute' => 'admin.properties.lots.map-coordinates.update',
@@ -132,7 +152,12 @@ class PropertyController extends Controller
         unset($validated['site_plan']);
 
         if ($sitePlan !== null) {
-            $validated['site_plan_path'] = $this->storeSitePlan($sitePlan);
+            $sitePlanPath = $this->storeSitePlan($sitePlan);
+            $validated['site_plan_path'] = $sitePlanPath;
+            $validated['site_plan_images'] = [
+                $sitePlanPath,
+                ...array_values(array_diff($property->sitePlanPaths(), [$property->site_plan_path])),
+            ];
         }
 
         $property->update($validated);

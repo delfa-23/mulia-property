@@ -16,11 +16,30 @@ class Property extends Model
         'address',
         'description',
         'site_plan_path',
+        'site_plan_images',
     ];
 
-    public function sitePlanUrl(): ?string
+    protected function casts(): array
     {
-        $path = $this->site_plan_path;
+        return [
+            'site_plan_images' => 'array',
+        ];
+    }
+
+    /**
+     * @return list<string>
+     */
+    public function sitePlanPaths(): array
+    {
+        return array_values(array_unique(array_filter([
+            $this->site_plan_path,
+            ...(is_array($this->site_plan_images) ? $this->site_plan_images : []),
+        ], fn (mixed $path): bool => is_string($path) && $path !== '')));
+    }
+
+    public function sitePlanUrl(?string $path = null): ?string
+    {
+        $path ??= $this->site_plan_path;
 
         if (! is_string($path) || $path === '') {
             return null;

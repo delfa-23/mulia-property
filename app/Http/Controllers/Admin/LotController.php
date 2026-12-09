@@ -95,6 +95,10 @@ class LotController extends Controller
                 'numeric',
                 'min:0',
             ],
+            'land_area' => ['nullable', 'numeric', 'min:0', 'max:999999.99'],
+            'building_area' => ['nullable', 'numeric', 'min:0', 'max:999999.99'],
+            'bedrooms' => ['nullable', 'integer', 'min:0', 'max:255'],
+            'bathrooms' => ['nullable', 'integer', 'min:0', 'max:255'],
             'status' => [
                 'required',
                 'in:available,blocked,booked,process,akad',
@@ -185,6 +189,10 @@ class LotController extends Controller
                 'numeric',
                 'min:0',
             ],
+            'land_area' => ['nullable', 'numeric', 'min:0', 'max:999999.99'],
+            'building_area' => ['nullable', 'numeric', 'min:0', 'max:999999.99'],
+            'bedrooms' => ['nullable', 'integer', 'min:0', 'max:255'],
+            'bathrooms' => ['nullable', 'integer', 'min:0', 'max:255'],
             'status' => [
                 'required',
                 'in:'.implode(',', $allowedStatuses),

@@ -221,7 +221,75 @@
 
         </div>
 
-        @if($property->site_plan_path)
+        <section class="mt-8 space-y-4 rounded-xl border border-blue-200 bg-white p-6 shadow-sm">
+            <div>
+                <h2 class="text-lg font-semibold text-gray-900">Kelola beberapa siteplan</h2>
+                <p class="mt-1 text-sm text-gray-600">
+                    Tambahkan siteplan lain atau pilih gambar yang sudah tidak digunakan. Semua penandaan tersimpan per gambar.
+                </p>
+            </div>
+            <form
+                method="POST"
+                action="{{ route('admin.properties.site-plans.update', $property) }}"
+                enctype="multipart/form-data"
+                class="space-y-4"
+            >
+                @csrf
+                @if($sitePlanImages !== [])
+                    <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                        @foreach($sitePlanImages as $sitePlanImage)
+                            <label class="flex items-start gap-3 rounded-lg border border-gray-200 p-3">
+                                <img
+                                    src="{{ $sitePlanImage['url'] }}"
+                                    alt="Siteplan {{ $loop->iteration }} {{ $property->name }}"
+                                    class="h-20 w-28 rounded border border-gray-200 object-contain"
+                                >
+                                <span class="space-y-1 text-sm">
+                                    <span class="block font-medium text-gray-800">Siteplan {{ $loop->iteration }}</span>
+                                    <span class="flex items-center gap-2 text-red-700">
+                                        <input
+                                            type="checkbox"
+                                            name="remove_site_plan_images[]"
+                                            value="{{ $sitePlanImage['path'] }}"
+                                            @checked(in_array($sitePlanImage['path'], old('remove_site_plan_images', []), true))
+                                        >
+                                        Hapus gambar ini
+                                    </span>
+                                </span>
+                            </label>
+                        @endforeach
+                    </div>
+                @endif
+                <div>
+                    <label for="site_plan_images" class="mb-2 block text-sm font-medium text-gray-700">
+                        Tambah gambar siteplan
+                    </label>
+                    <input
+                        type="file"
+                        id="site_plan_images"
+                        name="site_plan_images[]"
+                        multiple
+                        accept="image/jpeg,image/png,image/webp"
+                        class="block w-full rounded-lg border border-gray-300 px-4 py-2.5 text-sm"
+                    >
+                    <p class="mt-1 text-xs text-gray-500">Pilih satu atau beberapa file JPG, PNG, atau WebP, maksimal 20 MB per file.</p>
+                    @error('site_plan_images')
+                        <p role="alert" class="mt-1 text-sm text-red-600">{{ $message }}</p>
+                    @enderror
+                    @error('site_plan_images.0')
+                        <p role="alert" class="mt-1 text-sm text-red-600">{{ $message }}</p>
+                    @enderror
+                    @error('remove_site_plan_images')
+                        <p role="alert" class="mt-1 text-sm text-red-600">{{ $message }}</p>
+                    @enderror
+                </div>
+                <button type="submit" class="rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800">
+                    Simpan daftar siteplan
+                </button>
+            </form>
+        </section>
+
+        @if($hasSitePlan)
             @include('admin.properties._site-plan-editor', [
                 'property' => $property,
                 'blocks' => $blocks,
@@ -232,6 +300,8 @@
                 'incompleteBlocks' => $incompleteBlocks,
                 'coordinateRoute' => $coordinateRoute,
                 'manageLotsUrl' => $manageLotsUrl,
+                'sitePlanImages' => $sitePlanImages,
+                'selectedSitePlanPath' => $selectedSitePlanPath,
             ])
         @endif
 

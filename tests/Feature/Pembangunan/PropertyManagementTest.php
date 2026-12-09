@@ -75,10 +75,28 @@ test('admin can manage properties blocks and lots', function () {
     $this->get(route('admin.properties.blocks.lots.create', [$property, $block]))
         ->assertSee('B-', false)
         ->assertSee('name="lot_number"', false)
+        ->assertSee('name="land_area"', false)
+        ->assertSee('name="building_area"', false)
+        ->assertSee('name="bedrooms"', false)
+        ->assertSee('name="bathrooms"', false)
         ->assertSee('placeholder="01"', false);
     $this->post(route('admin.properties.blocks.lots.store', [$property, $block]), [
         'lot_number' => '01',
         'house_price' => 350000000,
+        'land_area' => -1,
+        'bedrooms' => -1,
+        'status' => 'available',
+    ])->assertSessionHasErrors(['land_area', 'bedrooms']);
+
+    $this->assertDatabaseCount('lots', 0);
+
+    $this->post(route('admin.properties.blocks.lots.store', [$property, $block]), [
+        'lot_number' => '01',
+        'house_price' => 350000000,
+        'land_area' => '72.50',
+        'building_area' => '45',
+        'bedrooms' => 2,
+        'bathrooms' => 1,
         'status' => 'available',
         'notes' => 'Kavling pertama',
     ])->assertRedirect(route('admin.properties.blocks.lots.index', [$property, $block]));
@@ -87,17 +105,27 @@ test('admin can manage properties blocks and lots', function () {
     $this->assertDatabaseHas('lots', [
         'id' => $lot->id,
         'lot_number' => 'B-01',
+        'land_area' => '72.50',
+        'building_area' => '45.00',
+        'bedrooms' => 2,
+        'bathrooms' => 1,
     ]);
 
     $this->get(route('admin.properties.blocks.lots.edit', [$property, $block, $lot]))
         ->assertSee('B-', false)
         ->assertSee('value="01"', false)
         ->assertSee('value="350000000.00"', false)
+        ->assertSee('name="land_area"', false)
+        ->assertSee('name="building_area"', false)
         ->assertSee('value="available" selected', false)
         ->assertSee('>Kavling pertama</textarea>', false);
     $this->put(route('admin.properties.blocks.lots.update', [$property, $block, $lot]), [
         'lot_number' => '02',
         'house_price' => 400000000,
+        'land_area' => '80',
+        'building_area' => '50.25',
+        'bedrooms' => 3,
+        'bathrooms' => 2,
         'status' => 'available',
         'notes' => 'Kavling diperbarui',
     ])->assertRedirect(route('admin.properties.blocks.lots.index', [$property, $block]));
@@ -105,6 +133,10 @@ test('admin can manage properties blocks and lots', function () {
         'id' => $lot->id,
         'lot_number' => 'B-02',
         'house_price' => 400000000,
+        'land_area' => '80.00',
+        'building_area' => '50.25',
+        'bedrooms' => 3,
+        'bathrooms' => 2,
     ]);
 
     $this->delete(route('admin.properties.blocks.lots.destroy', [$property, $block, $lot]))
@@ -117,6 +149,68 @@ test('admin can manage properties blocks and lots', function () {
     $this->assertDatabaseMissing('properties', ['id' => $property->id]);
     $this->assertDatabaseMissing('blocks', ['id' => $block->id]);
     $this->assertDatabaseMissing('lots', ['id' => $lot->id]);
+});
+
+test('admin can save lot dimensions and room counts for the Mulia inventory feed', function () {
+    $user = createPropertyManagementUser();
+    $property = Property::create(['name' => 'Perumahan Spesifikasi']);
+    $block = Block::create([
+        'property_id' => $property->id,
+        'name' => 'A',
+    ]);
+
+    $this->actingAs($user)
+        ->post(route('admin.properties.blocks.lots.store', [$property, $block]), [
+            'lot_number' => '01',
+            'house_price' => 350000000,
+            'land_area' => -1,
+            'building_area' => 45,
+            'bedrooms' => -1,
+            'bathrooms' => 1,
+            'status' => 'available',
+        ])
+        ->assertSessionHasErrors(['land_area', 'bedrooms']);
+
+    $this->assertDatabaseCount('lots', 0);
+
+    $this->post(route('admin.properties.blocks.lots.store', [$property, $block]), [
+        'lot_number' => '01',
+        'house_price' => 350000000,
+        'land_area' => '72.50',
+        'building_area' => '45',
+        'bedrooms' => 2,
+        'bathrooms' => 1,
+        'status' => 'available',
+    ])
+        ->assertRedirect(route('admin.properties.blocks.lots.index', [$property, $block]));
+
+    $lot = Lot::query()->where('block_id', $block->id)->firstOrFail();
+    $this->assertDatabaseHas('lots', [
+        'id' => $lot->id,
+        'land_area' => '72.50',
+        'building_area' => '45.00',
+        'bedrooms' => 2,
+        'bathrooms' => 1,
+    ]);
+
+    $this->put(route('admin.properties.blocks.lots.update', [$property, $block, $lot]), [
+        'lot_number' => '01',
+        'house_price' => 400000000,
+        'land_area' => 80,
+        'building_area' => '50.25',
+        'bedrooms' => 3,
+        'bathrooms' => 2,
+        'status' => 'available',
+    ])
+        ->assertRedirect(route('admin.properties.blocks.lots.index', [$property, $block]));
+
+    $this->assertDatabaseHas('lots', [
+        'id' => $lot->id,
+        'land_area' => '80.00',
+        'building_area' => '50.25',
+        'bedrooms' => 3,
+        'bathrooms' => 2,
+    ]);
 });
 
 test('admin can upload, add, and remove lot photos', function () {

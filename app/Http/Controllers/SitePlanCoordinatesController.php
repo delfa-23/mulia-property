@@ -7,20 +7,26 @@ use App\Models\Property;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class SitePlanCoordinatesController extends Controller
 {
     public function update(Request $request, Property $property, Lot $lot): JsonResponse|RedirectResponse
     {
         abort_unless($lot->block()->where('property_id', $property->id)->exists(), 404);
-        abort_unless(filled($property->site_plan_path), 422, 'Unggah gambar siteplan sebelum memetakan area.');
+        $sitePlanPaths = $property->sitePlanPaths();
+        abort_unless($sitePlanPaths !== [], 422, 'Unggah gambar siteplan sebelum memetakan area.');
 
         $validated = $request->validate([
             'coordinates.x' => ['required', 'numeric', 'between:0,100'],
             'coordinates.y' => ['required', 'numeric', 'between:0,100'],
             'coordinates.width' => ['required', 'numeric', 'gt:0', 'lte:100'],
             'coordinates.height' => ['required', 'numeric', 'gt:0', 'lte:100'],
+            'site_plan_image_key' => ['nullable', 'string', Rule::in($sitePlanPaths)],
         ]);
+        $sitePlanImageKey = $validated['site_plan_image_key'] ?? $property->site_plan_path;
+
+        abort_unless(is_string($sitePlanImageKey) && in_array($sitePlanImageKey, $sitePlanPaths, true), 422);
 
         $coordinates = array_map(
             static fn (string|int|float $coordinate): float => (float) $coordinate,
@@ -45,32 +51,55 @@ class SitePlanCoordinatesController extends Controller
                 ->withInput();
         }
 
-        $lot->update(['map_coordinates' => $coordinates]);
+        $sitePlanPositions = $lot->site_plan_positions ?? [];
+        $sitePlanPositions[$sitePlanImageKey] = $coordinates;
+        $lot->update([
+            'site_plan_positions' => $sitePlanPositions,
+            ...($sitePlanImageKey === $property->site_plan_path
+                ? ['map_coordinates' => $coordinates]
+                : []),
+        ]);
         $message = 'Posisi kavling berhasil disimpan.';
 
         if ($request->expectsJson()) {
             $block = $lot->block;
-            $mappedLotCount = $property->lots()->whereNotNull('map_coordinates')->count();
-            $totalLotCount = $property->lots()->count();
+            $lots = $property->lots()->get();
+            $mappedLotCount = $lots->filter(fn (Lot $candidate): bool => isset(
+                $candidate->site_plan_positions[$sitePlanImageKey],
+            ) || (
+                $sitePlanImageKey === $property->site_plan_path
+                && is_array($candidate->map_coordinates)
+            ))->count();
+            $totalLotCount = $lots->count();
 
             return response()->json([
                 'message' => $message,
                 'mapped_lot_count' => $mappedLotCount,
                 'total_lot_count' => $totalLotCount,
-                'mapped_block_count' => $block->lots()->whereNotNull('map_coordinates')->count(),
+                'mapped_block_count' => $block->lots()->get()->filter(fn (Lot $candidate): bool => isset(
+                    $candidate->site_plan_positions[$sitePlanImageKey],
+                ) || (
+                    $sitePlanImageKey === $property->site_plan_path
+                    && is_array($candidate->map_coordinates)
+                ))->count(),
                 'lot' => [
                     'id' => $lot->id,
                     'block_id' => $block->id,
                     'label' => $block->name.'/'.$lot->lot_number,
                     'coordinates' => $coordinates,
+                    'site_plan_image_key' => $sitePlanImageKey,
                 ],
             ]);
         }
 
         $nextLot = $property->lots()
-            ->whereNull('map_coordinates')
             ->orderBy('lot_number')
-            ->first();
+            ->get()
+            ->first(fn (Lot $candidate): bool => ! isset($candidate->site_plan_positions[$sitePlanImageKey])
+                && ! (
+                    $sitePlanImageKey === $property->site_plan_path
+                    && is_array($candidate->map_coordinates)
+                ));
         $routeParameters = ['property' => $property];
 
         if ($nextLot !== null) {
@@ -78,7 +107,9 @@ class SitePlanCoordinatesController extends Controller
         }
 
         $redirectUrl = $request->routeIs('admin.*')
-            ? route('admin.properties.edit', $routeParameters).'#site-plan-editor'
+            ? route('admin.properties.edit', $sitePlanImageKey === $property->site_plan_path
+                ? $routeParameters
+                : [...$routeParameters, 'site_plan_image' => $sitePlanImageKey]).'#site-plan-editor'
             : route('site-plans.index', ['property_id' => $property->id]);
 
         return redirect($redirectUrl)->with(

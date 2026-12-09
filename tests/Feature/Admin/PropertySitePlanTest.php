@@ -33,6 +33,72 @@ it('uploads a site plan when creating a property', function () {
     expect($property->sitePlanUrl())->toBe(Storage::disk('site-plans')->url($property->site_plan_path));
 });
 
+it('allows an admin to upload multiple site plans for one property', function () {
+    Storage::fake('site-plans');
+    $admin = User::factory()->create(['role' => 'admin']);
+    $property = Property::create(['name' => 'Perumahan Multi Siteplan']);
+
+    $this->actingAs($admin)
+        ->post(route('admin.properties.site-plans.update', $property), [
+            'site_plan_images' => [
+                UploadedFile::fake()->image('siteplan-a.png'),
+                UploadedFile::fake()->image('siteplan-b.png'),
+            ],
+        ])
+        ->assertRedirect(route('admin.properties.edit', $property));
+
+    $property->refresh();
+
+    expect($property->sitePlanPaths())->toHaveCount(2)
+        ->and($property->site_plan_path)->toBe($property->sitePlanPaths()[0]);
+    Storage::disk('site-plans')->assertExists($property->sitePlanPaths()[0]);
+    Storage::disk('site-plans')->assertExists($property->sitePlanPaths()[1]);
+});
+
+it('removing the primary site plan keeps positions for the next site plan', function () {
+    Storage::fake('site-plans');
+    Storage::disk('site-plans')->put('primary.png', 'primary');
+    Storage::disk('site-plans')->put('secondary.png', 'secondary');
+    $admin = User::factory()->create(['role' => 'admin']);
+    $property = Property::create([
+        'name' => 'Perumahan Siteplan Berganda',
+        'site_plan_path' => 'primary.png',
+        'site_plan_images' => ['primary.png', 'secondary.png'],
+    ]);
+    $block = Block::create(['property_id' => $property->id, 'name' => 'A']);
+    $lot = Lot::create([
+        'block_id' => $block->id,
+        'lot_number' => '01',
+        'house_price' => 500000000,
+        'status' => 'available',
+        'map_coordinates' => ['x' => 10, 'y' => 15, 'width' => 5, 'height' => 8],
+        'site_plan_positions' => [
+            'primary.png' => ['x' => 10, 'y' => 15, 'width' => 5, 'height' => 8],
+            'secondary.png' => ['x' => 30, 'y' => 35, 'width' => 6, 'height' => 7],
+        ],
+    ]);
+
+    $this->actingAs($admin)
+        ->post(route('admin.properties.site-plans.update', $property), [
+            'remove_site_plan_images' => ['primary.png'],
+        ])
+        ->assertRedirect(route('admin.properties.edit', $property));
+
+    expect($property->fresh()->site_plan_path)->toBe('secondary.png')
+        ->and($property->fresh()->sitePlanPaths())->toBe(['secondary.png'])
+        ->and($lot->fresh()->map_coordinates)->toBe([
+            'x' => 30,
+            'y' => 35,
+            'width' => 6,
+            'height' => 7,
+        ])
+        ->and($lot->fresh()->site_plan_positions)->toBe([
+            'secondary.png' => ['x' => 30, 'y' => 35, 'width' => 6, 'height' => 7],
+        ]);
+    Storage::disk('site-plans')->assertMissing('primary.png');
+    Storage::disk('site-plans')->assertExists('secondary.png');
+});
+
 it('serves existing site plans from Laravel public storage when the new disk has no file', function () {
     Storage::fake('site-plans');
     Storage::fake('public');

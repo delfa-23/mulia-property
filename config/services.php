@@ -50,4 +50,8 @@ return [
         'is_production' => env('MIDTRANS_IS_PRODUCTION', false),
     ],
 
+    'siteplan_feed' => [
+        'token' => env('SITEPLAN_FEED_TOKEN'),
+    ],
+
 ];

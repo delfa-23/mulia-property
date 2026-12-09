@@ -12,10 +12,12 @@ use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\LotController;
 use App\Http\Controllers\Admin\PemberkasanDocumentController as AdminPemberkasanDocumentController;
 use App\Http\Controllers\Admin\PropertyController;
+use App\Http\Controllers\Admin\PropertySitePlanController;
 use App\Http\Controllers\Admin\SitePlanAreaController;
 use App\Http\Controllers\Admin\SitePlanExportController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\AlertNotificationController;
+use App\Http\Controllers\Api\SitePlanFeedController;
 use App\Http\Controllers\Finance\FinanceCashPositionController;
 use App\Http\Controllers\Finance\PaymentReportController;
 use App\Http\Controllers\GoogleDriveController;
@@ -46,11 +48,21 @@ use App\Http\Controllers\Pemberkasan\DashboardController as PemberkasanDashboard
 use App\Http\Controllers\Reports\ProgressReportController;
 use App\Http\Controllers\SitePlanBrowserController;
 use App\Http\Controllers\SitePlanCoordinatesController;
+use App\Http\Middleware\AuthenticateSitePlanFeed;
 use Illuminate\Support\Facades\Route;
 
 Route::redirect('/', '/login')->name('home');
 Route::post('/webhooks/midtrans/notifications', MidtransNotificationController::class)
     ->name('webhooks.midtrans.notifications');
+Route::middleware([AuthenticateSitePlanFeed::class, 'throttle:60,1'])
+    ->prefix('/api/v1/siteplans')
+    ->name('api.siteplans.')
+    ->group(function () {
+        Route::get('/', [SitePlanFeedController::class, 'index'])->name('index');
+        Route::get('/{property}', [SitePlanFeedController::class, 'show'])->name('show');
+        Route::put('/{property}/lots/{lot}', [SitePlanFeedController::class, 'updateLot'])->name('lots.update');
+        Route::put('/{property}/facilities/{facility}', [SitePlanFeedController::class, 'updateFacility'])->name('facilities.update');
+    });
 
 /*
 |--------------------------------------------------------------------------
@@ -162,6 +174,8 @@ Route::middleware(['auth', 'verified', 'role:admin'])
 
         Route::resource('properties', PropertyController::class)
             ->except(['show']);
+        Route::post('/properties/{property}/site-plans', [PropertySitePlanController::class, 'update'])
+            ->name('properties.site-plans.update');
         Route::get('/properties/{property}/payment-schedules', [BookingPaymentScheduleController::class, 'index'])
             ->name('properties.payment-schedules.index');
         Route::post('/properties/{property}/payment-schedules', [BookingPaymentScheduleController::class, 'store'])

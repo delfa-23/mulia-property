@@ -77,6 +77,37 @@
                     @enderror
                 </div>
 
+                <div class="grid gap-4 sm:grid-cols-2">
+                    <label class="block text-sm font-medium text-gray-700">
+                        Luas Tanah (m²)
+                        <input type="number" name="land_area" value="{{ old('land_area', $lot->land_area) }}" min="0" max="999999.99" step="0.01" class="mt-1 block w-full rounded-lg border-gray-300 focus:border-blue-500 focus:ring-blue-500">
+                        @error('land_area')
+                            <span class="mt-1 block text-sm text-red-600">{{ $message }}</span>
+                        @enderror
+                    </label>
+                    <label class="block text-sm font-medium text-gray-700">
+                        Luas Bangunan (m²)
+                        <input type="number" name="building_area" value="{{ old('building_area', $lot->building_area) }}" min="0" max="999999.99" step="0.01" class="mt-1 block w-full rounded-lg border-gray-300 focus:border-blue-500 focus:ring-blue-500">
+                        @error('building_area')
+                            <span class="mt-1 block text-sm text-red-600">{{ $message }}</span>
+                        @enderror
+                    </label>
+                    <label class="block text-sm font-medium text-gray-700">
+                        Kamar Tidur
+                        <input type="number" name="bedrooms" value="{{ old('bedrooms', $lot->bedrooms) }}" min="0" max="255" step="1" class="mt-1 block w-full rounded-lg border-gray-300 focus:border-blue-500 focus:ring-blue-500">
+                        @error('bedrooms')
+                            <span class="mt-1 block text-sm text-red-600">{{ $message }}</span>
+                        @enderror
+                    </label>
+                    <label class="block text-sm font-medium text-gray-700">
+                        Kamar Mandi
+                        <input type="number" name="bathrooms" value="{{ old('bathrooms', $lot->bathrooms) }}" min="0" max="255" step="1" class="mt-1 block w-full rounded-lg border-gray-300 focus:border-blue-500 focus:ring-blue-500">
+                        @error('bathrooms')
+                            <span class="mt-1 block text-sm text-red-600">{{ $message }}</span>
+                        @enderror
+                    </label>
+                </div>
+
                 <div>
                     <label class="block text-sm font-medium text-gray-700">Foto Kavling</label>
                     @if($lot->imageGallery())

@@ -18,21 +18,29 @@ class Lot extends Model
         'block_id',
         'lot_number',
         'house_price',
+        'land_area',
+        'building_area',
+        'bedrooms',
+        'bathrooms',
         'construction_realization',
         'status',
         'notes',
         'image_path',
         'image_paths',
         'map_coordinates',
+        'site_plan_positions',
     ];
 
     protected function casts(): array
     {
         return [
             'house_price' => 'decimal:2',
+            'land_area' => 'decimal:2',
+            'building_area' => 'decimal:2',
             'construction_realization' => 'decimal:2',
             'image_paths' => 'array',
             'map_coordinates' => 'array',
+            'site_plan_positions' => 'array',
         ];
     }
 

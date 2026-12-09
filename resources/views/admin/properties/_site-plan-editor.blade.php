@@ -4,7 +4,7 @@
             <p class="text-xs font-bold uppercase tracking-wide text-blue-700">Langkah 3 · Pemetaan posisi</p>
             <h2 class="mt-1 text-lg font-semibold text-gray-900">Tandai Area Kavling</h2>
             <p class="mt-1 max-w-3xl text-sm text-gray-600">
-                Tarik kotak pada denah, pilih kavling yang cocok dari pilihan yang muncul, lalu simpan. Tidak perlu muat ulang halaman.
+                Siteplan dipindai otomatis. Klik kotak terdeteksi, pilih kavling, lalu simpan. Gunakan mode manual jika kotaknya tidak terdeteksi.
             </p>
         </div>
         <span class="inline-flex w-fit shrink-0 items-center rounded-full bg-blue-50 px-3 py-1.5 text-sm font-semibold text-blue-800">
@@ -30,6 +30,24 @@
                 @endforeach
             </div>
         </div>
+    @endif
+
+    @if(count($sitePlanImages) > 1)
+        <form method="GET" action="{{ route('admin.properties.edit', $property) }}" class="flex flex-col gap-2 sm:flex-row sm:items-end">
+            <div class="w-full max-w-xl">
+                <label for="site-plan-image" class="mb-1 block text-sm font-medium text-gray-700">Gambar siteplan yang ditandai</label>
+                <select id="site-plan-image" name="site_plan_image" class="w-full rounded-lg border-gray-300 bg-white">
+                    @foreach($sitePlanImages as $sitePlanImage)
+                        <option value="{{ $sitePlanImage['path'] }}" @selected($sitePlanImage['path'] === $selectedSitePlanPath)>
+                            Siteplan {{ $loop->iteration }}
+                        </option>
+                    @endforeach
+                </select>
+            </div>
+            <button type="submit" class="rounded-lg border border-gray-300 px-3 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50">
+                Tampilkan siteplan
+            </button>
+        </form>
     @endif
 
     @if(session('success'))
@@ -76,25 +94,37 @@
             <input type="hidden" name="coordinates[y]" data-site-plan-coordinate="y" value="{{ old('coordinates.y') }}">
             <input type="hidden" name="coordinates[width]" data-site-plan-coordinate="width" value="{{ old('coordinates.width') }}">
             <input type="hidden" name="coordinates[height]" data-site-plan-coordinate="height" value="{{ old('coordinates.height') }}">
+            <input type="hidden" name="site_plan_image_key" value="{{ $selectedSitePlanPath }}">
 
             <div class="overflow-auto rounded-lg border border-gray-200 bg-gray-50 p-2">
-                <div data-site-plan-canvas class="relative w-full cursor-crosshair touch-none select-none">
+                <div data-site-plan-canvas data-site-plan-mode="detect" class="relative w-full touch-none select-none">
                     <img
-                        src="{{ $property->sitePlanUrl() }}"
+                        src="{{ $property->sitePlanUrl($selectedSitePlanPath) }}"
                         alt="Denah {{ $property->name }} untuk penandaan kavling"
                         draggable="false"
+                        data-site-plan-detection-image
                         class="pointer-events-none block h-auto w-full"
                     >
                     @foreach($lots as $lot)
-                        @if(is_array($lot->map_coordinates))
+                        @php
+                            $sitePlanPosition = $lot->site_plan_positions[$selectedSitePlanPath] ?? (
+                                $selectedSitePlanPath === $property->site_plan_path ? $lot->map_coordinates : null
+                            );
+                        @endphp
+                        @if(is_array($sitePlanPosition))
                             <div
                                 data-site-plan-mapped-lot="{{ $lot->id }}"
+                                data-x="{{ $sitePlanPosition['x'] }}"
+                                data-y="{{ $sitePlanPosition['y'] }}"
+                                data-width="{{ $sitePlanPosition['width'] }}"
+                                data-height="{{ $sitePlanPosition['height'] }}"
                                 aria-hidden="true"
                                 class="pointer-events-none absolute border border-blue-500 bg-blue-500/20"
-                                style="left: {{ $lot->map_coordinates['x'] }}%; top: {{ $lot->map_coordinates['y'] }}%; width: {{ $lot->map_coordinates['width'] }}%; height: {{ $lot->map_coordinates['height'] }}%;"
+                                style="left: {{ $sitePlanPosition['x'] }}%; top: {{ $sitePlanPosition['y'] }}%; width: {{ $sitePlanPosition['width'] }}%; height: {{ $sitePlanPosition['height'] }}%;"
                             ></div>
                         @endif
                     @endforeach
+                    <div data-site-plan-candidates class="pointer-events-none absolute inset-0"></div>
                     <div data-site-plan-draft hidden aria-hidden="true" class="pointer-events-none absolute border-2 border-dashed border-orange-600 bg-orange-500/30"></div>
                 </div>
             </div>
@@ -112,12 +142,12 @@
                                     data-url="{{ route($coordinateRoute, ['property' => $property, 'lot' => $lot]) }}"
                                     data-block-id="{{ $lot->block_id }}"
                                     data-label="{{ $lot->block->name }}/{{ $lot->lot_number }}"
-                                    data-x="{{ $lot->map_coordinates['x'] ?? '' }}"
-                                    data-y="{{ $lot->map_coordinates['y'] ?? '' }}"
-                                    data-width="{{ $lot->map_coordinates['width'] ?? '' }}"
-                                    data-height="{{ $lot->map_coordinates['height'] ?? '' }}"
+                                    data-x="{{ $lot->site_plan_positions[$selectedSitePlanPath]['x'] ?? ($selectedSitePlanPath === $property->site_plan_path ? ($lot->map_coordinates['x'] ?? '') : '') }}"
+                                    data-y="{{ $lot->site_plan_positions[$selectedSitePlanPath]['y'] ?? ($selectedSitePlanPath === $property->site_plan_path ? ($lot->map_coordinates['y'] ?? '') : '') }}"
+                                    data-width="{{ $lot->site_plan_positions[$selectedSitePlanPath]['width'] ?? ($selectedSitePlanPath === $property->site_plan_path ? ($lot->map_coordinates['width'] ?? '') : '') }}"
+                                    data-height="{{ $lot->site_plan_positions[$selectedSitePlanPath]['height'] ?? ($selectedSitePlanPath === $property->site_plan_path ? ($lot->map_coordinates['height'] ?? '') : '') }}"
                                 >
-                                    {{ $lot->lot_number }}{{ is_array($lot->map_coordinates) ? ' · sudah ditandai' : '' }}
+                                    {{ $lot->lot_number }}{{ is_array($lot->site_plan_positions[$selectedSitePlanPath] ?? null) || ($selectedSitePlanPath === $property->site_plan_path && is_array($lot->map_coordinates)) ? ' · sudah ditandai' : '' }}
                                 </option>
                             @endforeach
                         </optgroup>
@@ -126,10 +156,17 @@
             </div>
 
             <div class="flex flex-wrap items-center gap-3">
+                <button type="button" data-site-plan-detect class="rounded-lg border border-blue-300 px-4 py-2 text-sm font-semibold text-blue-800 hover:bg-blue-50">
+                    Scan ulang kotak
+                </button>
+                <button type="button" data-site-plan-manual-toggle aria-pressed="false" class="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">
+                    Tarik manual
+                </button>
                 <button type="submit" data-site-plan-save disabled class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50">
                     Simpan Area Kavling
                 </button>
-                <span data-site-plan-draw-status class="text-sm text-gray-500">Tarik pada denah untuk memilih area.</span>
+                <span data-site-plan-draw-status class="text-sm text-gray-500">Klik kotak terdeteksi untuk memilih area kavling.</span>
+                <span data-site-plan-detection-status role="status" aria-live="polite" class="text-sm text-gray-500">Menyiapkan deteksi kotak otomatis...</span>
             </div>
 
             <dialog
