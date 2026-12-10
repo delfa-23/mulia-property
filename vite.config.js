@@ -2,6 +2,7 @@ import tailwindcss from '@tailwindcss/vite';
 import laravel from 'laravel-vite-plugin';
 import { bunny } from 'laravel-vite-plugin/fonts';
 import { defineConfig, lazyPlugins } from 'vite-plus';
+import react from '@vitejs/plugin-react';
 
 export default defineConfig({
     plugins: lazyPlugins(() => [
@@ -19,6 +20,7 @@ export default defineConfig({
             ],
         }),
         tailwindcss(),
+        react(),
     ]),
     server: {
         cors: true,

@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class ConstructionProgress extends Model
@@ -16,6 +17,7 @@ class ConstructionProgress extends Model
         'stage_id',
         'progress',
         'realization',
+        'details_tracked',
         'updated_by',
         'notes',
     ];
@@ -25,6 +27,7 @@ class ConstructionProgress extends Model
         return [
             'progress' => 'decimal:2',
             'realization' => 'decimal:2',
+            'details_tracked' => 'boolean',
         ];
     }
 
@@ -39,6 +42,16 @@ class ConstructionProgress extends Model
             ConstructionStage::class,
             'stage_id'
         );
+    }
+
+    public function stageItems(): BelongsToMany
+    {
+        return $this->belongsToMany(
+            ConstructionStageItem::class,
+            'construction_progress_stage_items',
+            'construction_progress_id',
+            'construction_stage_item_id'
+        )->orderBy('construction_stage_items.order');
     }
 
     public function weightedProgressPercentage(): float

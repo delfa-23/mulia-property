@@ -90,6 +90,7 @@ class ProgressController extends Controller
             'bookings.customer',
             'budgets' => fn ($query) => $query->where('purpose', 'pembangunan'),
             'constructionProgresses.stage',
+            'constructionProgresses.stageItems',
             'constructionProgresses.updatedBy',
             'constructionProgressPhotos' => fn ($query) => $query
                 ->whereNull('archived_at')
@@ -105,6 +106,7 @@ class ProgressController extends Controller
         $stages = ConstructionStage::query()
             ->where('property_id', $propertyHasStages ? $property->id : null)
             ->where('is_active', true)
+            ->with('items')
             ->orderBy('order')
             ->get();
         $currentPhoto = $lot->constructionProgressPhotos->first();
@@ -243,7 +245,19 @@ class ProgressController extends Controller
                         ->where('is_active', true)
                 ),
             ],
-            'progress' => ['required', 'numeric', 'min:0', 'max:100'],
+            'progress' => ['prohibited'],
+            'stage_item_ids' => ['sometimes', 'array'],
+            'stage_item_ids.*' => [
+                'required',
+                'integer',
+                Rule::exists('construction_stage_items', 'id')->where(
+                    fn ($query) => $query->where(
+                        'construction_stage_id',
+                        $request->integer('stage_id')
+                    )
+                ),
+            ],
+            'details_tracked' => ['required', 'boolean'],
             'realization' => ['prohibited'],
             'notes' => $isAdmin ? ['nullable', 'string'] : ['prohibited'],
         ]);
@@ -255,6 +269,9 @@ class ProgressController extends Controller
     private function saveProgress(Request $request, Lot $lot, array $validated): ConstructionProgress
     {
         return DB::transaction(function () use ($lot, $request, $validated): ConstructionProgress {
+            $stage = ConstructionStage::query()
+                ->lockForUpdate()
+                ->findOrFail((int) $validated['stage_id']);
             $existingProgress = $lot->constructionProgresses()
                 ->where('stage_id', $validated['stage_id'])
                 ->lockForUpdate()
@@ -262,27 +279,57 @@ class ProgressController extends Controller
             $progress = $existingProgress ?? $lot->constructionProgresses()->make([
                 'stage_id' => $validated['stage_id'],
             ]);
+            $previousProgress = $existingProgress?->progress;
+            $previousRealization = $existingProgress?->realization;
+            $stageItemIds = array_map('intval', $validated['stage_item_ids'] ?? []);
+            $detailsTracked = $existingProgress === null
+                || $existingProgress->details_tracked
+                || (bool) $validated['details_tracked']
+                || $stageItemIds !== [];
+            $isLegacyProgress = $existingProgress !== null
+                && ! $existingProgress->details_tracked
+                && $stageItemIds === []
+                && ! (bool) $validated['details_tracked'];
+            $selectedWeight = $stageItemIds === []
+                ? 0
+                : (float) $stage->items()
+                    ->whereKey($stageItemIds)
+                    ->sum('weight');
+            $stageWeight = (float) $stage->max_progress;
+            $calculatedProgress = $stageWeight > 0
+                ? min(100, round($selectedWeight / $stageWeight * 100, 2))
+                : 0;
             $attributes = [
-                'progress' => $validated['progress'],
+                'details_tracked' => $detailsTracked,
                 'updated_by' => $request->user()->id,
             ];
 
-            if ($request->user()->isAdmin()) {
-                $attributes['notes'] = $validated['notes'] ?? null;
-            } elseif ($existingProgress === null) {
+            if (! $isLegacyProgress) {
+                $attributes['progress'] = $calculatedProgress;
+            }
+
+            if ($existingProgress === null) {
                 $attributes['realization'] = 0;
             }
 
+            if ($request->user()->isAdmin()) {
+                $attributes['notes'] = $validated['notes'] ?? null;
+            }
+
             $progress->fill($attributes)->save();
+
+            if ($detailsTracked) {
+                $progress->stageItems()->sync($stageItemIds);
+            }
 
             ConstructionProgressHistory::create([
                 'construction_progress_id' => $progress->id,
                 'lot_id' => $lot->id,
                 'stage_id' => $progress->stage_id,
                 'progress' => $progress->progress,
-                'previous_progress' => $existingProgress?->progress,
+                'previous_progress' => $previousProgress,
                 'realization' => $progress->realization,
-                'previous_realization' => $existingProgress?->realization,
+                'previous_realization' => $previousRealization,
                 'updated_by' => $request->user()->id,
                 'notes' => $progress->notes,
             ]);

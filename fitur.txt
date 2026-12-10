@@ -1,0 +1,562 @@
+DAFTAR FITUR WEB MULIA PROPERTY
+Tanggal pembaruan: 10 Desember 2026
+
+GAMBARAN UMUM
+
+Web Mulia Property adalah aplikasi internal berbasis web untuk membantu
+perusahaan mengelola operasional project perumahan dalam satu sistem. Aplikasi
+ini menghubungkan data project, penjualan, pembangunan, pemberkasan, pembayaran,
+dan keuangan agar tiap divisi dapat bekerja menggunakan data dan status proses
+yang sama.
+
+APA KEGUNAANNYA
+
+- Menjadi tempat terpusat untuk mengelola project, blok, kavling, customer,
+  booking, dokumen, progress pembangunan, pembayaran, dan transaksi keuangan.
+- Membantu memantau ketersediaan kavling, tindak lanjut prospek, status booking,
+  kelengkapan berkas, progres fisik, realisasi fasilitas, dan posisi keuangan.
+- Membantu koordinasi dan serah-terima proses antar divisi melalui status,
+  penanggung jawab, catatan, alert, laporan, dan riwayat perubahan.
+- Menyediakan ringkasan dashboard dan laporan untuk membantu pengawasan
+  operasional dan pengambilan keputusan.
+- Membatasi data dan tindakan sesuai role, divisi, serta hak akses pengguna.
+
+UNTUK SIAPA
+
+- Admin/pengelola aplikasi: mengatur akun, akses, data master, tahapan pembangunan,
+  anggaran, pembayaran, dokumen, alert, dan pemantauan lintas divisi.
+- Tim Marketing dan sales: mencatat prospek, aktivitas follow-up, customer,
+  sales, ketersediaan kavling, booking, dokumen awal, serta pembayaran.
+- Tim Pembangunan: memantau dan memperbarui progress fisik kavling, foto
+  perkembangan, realisasi fasilitas umum, serta pengeluaran pembangunan.
+- Tim Pemberkasan: memproses dokumen customer dan booking, BI Checking, proses
+  bank, SP3, jadwal akad, serta unggahan atau sinkronisasi dokumen.
+- Tim Keuangan atau pengguna yang diberi hak finance: memantau posisi kas,
+  rencana arus kas, pemasukan, pengeluaran, dan laporan pembayaran.
+- Team Leader dan manajemen: memantau laporan, meninjau pekerjaan tim, melihat
+  ringkasan lintas proses, serta menindaklanjuti alert sesuai kewenangan.
+
+ALUR KERJA SINGKAT
+
+1. Admin menyiapkan project, blok, kavling, tahapan pembangunan, fasilitas,
+   anggaran, jadwal pembayaran, dan akun pengguna.
+2. Marketing mencatat prospek dan customer, menindaklanjuti calon pembeli,
+   lalu membuat booking untuk kavling yang tersedia.
+3. Pembayaran dan dokumen booking diproses serta dipantau sesuai tahapnya.
+4. Pemberkasan melengkapi dokumen, memproses BI Checking dan bank, lalu
+   memperbarui SP3 serta jadwal akad.
+5. Pembangunan memperbarui progres fisik dan fasilitas beserta foto, catatan,
+   dan riwayatnya.
+6. Keuangan dan admin memantau transaksi, posisi kas, anggaran, laporan,
+   dan tindak lanjut pekerjaan.
+
+Web ini ditujukan untuk operasional internal perusahaan, bukan katalog atau
+marketplace publik untuk transaksi mandiri oleh calon pembeli. Akses setiap
+modul mengikuti autentikasi dan kewenangan akun. Rincian fitur di bawah
+menjabarkan kemampuan yang teridentifikasi pada aplikasi.
+
+
+A. AKSES, AUTENTIKASI, DAN PENGGUNA
+
+1. Login dan logout pengguna.
+2. Halaman dashboard utama yang mengarahkan pengguna ke dashboard sesuai role dan divisi.
+3. Verifikasi akun pengguna.
+4. Reset password dan pemulihan akun.
+5. Pengaturan profil pengguna.
+6. Pengaturan tampilan atau theme.
+7. Pengaturan keamanan akun, termasuk autentikasi dua faktor.
+8. Dukungan login dengan passkey dan halaman pengelolaan passkey.
+9. Pengelolaan tim atau team:
+   - melihat dan mengubah team,
+   - mengundang anggota,
+   - menerima atau membatalkan undangan,
+   - mengeluarkan anggota,
+   - mengubah keanggotaan dan hak akses team.
+10. Pembatasan akses dengan autentikasi, verifikasi akun, role, divisi, dan hak anggota team.
+11. Menu serta dashboard disesuaikan dengan role pengguna.
+12. Pencatatan activity log untuk aktivitas penting yang dapat ditinjau administrator.
+
+
+B. ROLE DAN PEMBAGIAN AKSES
+
+Role yang tersedia:
+1. Admin
+2. Team Leader Pembangunan
+3. Staff Pembangunan
+4. Team Leader Marketing
+5. Staff Marketing
+6. Team Leader Pemberkasan
+7. Staff Pemberkasan
+
+Pembatasan modul utama:
+- Admin mengakses dashboard dan pengelolaan master administrasi.
+- Marketing mengakses prospek, customer, sales, kavling, booking, pembayaran, dan CRM.
+- Pembangunan mengakses progress fisik, fasilitas umum, foto progress, serta laporan progres.
+- Pemberkasan mengakses proses dokumen, bank, SP3, jadwal akad, dan dokumen tambahan.
+- Keuangan dapat diakses oleh pihak yang memiliki hak modul finance atau divisi finance.
+- Progress Report dapat digunakan lintas divisi sesuai kewenangan.
+
+
+C. DASHBOARD ADMIN
+
+Dashboard admin menampilkan ringkasan:
+1. Total project dan blok.
+2. Total kavling beserta status ketersediaannya.
+3. Jumlah booking aktif dan status booking.
+4. Ringkasan pemasukan serta pengeluaran.
+5. Saldo atau posisi keuangan yang tersedia.
+6. Alert aktif dan laporan yang perlu ditindaklanjuti.
+7. Progress fisik rata-rata per project.
+8. Progress fasilitas umum per project.
+9. Anggaran dan realisasi anggaran.
+10. Deviasi atau selisih anggaran.
+11. Kinerja sales, aktivitas pemasaran, dan pembayaran.
+12. Pengeluaran terbaru dan pengeluaran berdasarkan kategori.
+13. Notifikasi jumlah alert yang belum diselesaikan.
+
+
+D. MANAJEMEN PENGGUNA ADMIN
+
+Admin dapat mengelola akun pengguna:
+1. Melihat daftar pengguna.
+2. Mencari dan memfilter pengguna.
+3. Membuat akun pengguna baru.
+4. Mengubah data pengguna.
+5. Mengubah role pengguna.
+6. Menempatkan pengguna pada divisi.
+7. Mengubah status atau hak keanggotaan pengguna.
+8. Menghapus akun pengguna melalui mekanisme yang tersedia.
+
+
+E. MASTER PROJECT, BLOK, DAN KAVLING
+
+1. Membuat, melihat, mencari, mengubah, dan menghapus master project perumahan.
+2. Mengelola nama project, lokasi, deskripsi, status, dan data pendukung project.
+3. Mengunggah denah project atau site plan.
+4. Mengelola tampilan site plan dan koordinasi kavling pada peta project.
+5. Membuat dan mengelola area pada site plan.
+6. Mengubah atau menghapus area site plan beserta posisinya.
+7. Mengelola blok di dalam project.
+8. Membuat, mengubah, mencari, memfilter, dan menghapus blok.
+9. Mengelola kavling di bawah blok:
+   - nomor kavling,
+   - tipe kavling,
+   - luas tanah atau luas bangunan,
+   - harga,
+   - status,
+   - harga atau data penawaran,
+   - informasi tambahan,
+   - foto atau gambar kavling,
+   - koordinat pada site plan.
+10. Menandai status kavling seperti tersedia, booking, process, akad, finish, atau cancelled.
+11. Mengonfirmasi bahwa perubahan status kavling mengikuti status booking.
+12. Menolak pemesanan kavling yang sudah tidak tersedia atau memiliki booking aktif.
+13. Menampilkan dan mengekspor data/visualisasi site plan project.
+14. Menyediakan API site plan terbatas untuk integrasi dengan autentikasi feed.
+15. API site plan dapat membaca daftar project, detail project, memperbarui status kavling,
+    dan memperbarui status fasilitas umum.
+
+
+F. TAHAPAN PEMBANGUNAN
+
+Admin dapat mengelola tahapan pembangunan:
+1. Membuat tahapan pembangunan standar.
+2. Mengubah dan menghapus tahapan pembangunan.
+3. Menentukan urutan tahapan.
+4. Menentukan rentang persentase progres tiap tahap.
+5. Mengatur status aktif atau tidak aktif tahapan.
+6. Membuat item atau sub-tahapan pembangunan di dalam tahap.
+7. Mengatur item tahapan dan rentang progresnya.
+8. Menetapkan tahapan pembangunan khusus pada masing-masing project.
+9. Validasi rentang persentase agar tidak bertabrakan antar tahapan.
+10. Pembatasan nilai update progress agar berada dalam rentang tahap dan antara 0 sampai 100 persen.
+
+
+G. FASILITAS UMUM
+
+1. Admin dapat membuat, melihat, mencari, mengubah, dan menghapus fasilitas umum per project.
+2. Data fasilitas mencakup nama, deskripsi, anggaran, nilai realisasi, dan status.
+3. Pembangunan dapat mencari serta memfilter fasilitas per project.
+4. Pembangunan dapat melihat detail fasilitas dan progres realisasinya.
+5. Pembangunan dapat mencatat nilai realisasi dan catatan.
+6. Realisasi fasilitas divalidasi agar tidak melebihi anggaran.
+7. Status fasilitas dihitung sebagai planned, in_progress, completed, atau cancelled.
+8. Perubahan realisasi dan catatan disimpan dalam riwayat.
+9. Fasilitas umum dapat ditampilkan pada site plan.
+
+
+H. DASHBOARD MARKETING
+
+Dashboard Marketing menampilkan:
+1. Ringkasan jumlah customer.
+2. Jumlah booking aktif.
+3. Jumlah booking berstatus proses.
+4. Jumlah booking berstatus akad.
+5. Jumlah booking selesai.
+6. Ringkasan ketersediaan kavling.
+7. Ringkasan kinerja sales.
+8. Anggaran project.
+9. Pemasukan dan pengeluaran.
+10. Saldo atau posisi keuangan.
+11. Pengeluaran terbaru.
+12. Pengeluaran yang dikelompokkan berdasarkan kategori.
+
+
+I. CUSTOMER
+
+1. Melihat daftar customer.
+2. Mencari dan memfilter customer.
+3. Melihat detail customer.
+4. Menambah customer baru.
+5. Mengubah data customer.
+6. Menghapus customer.
+7. Menghapus customer dibatasi jika customer masih memiliki booking atau relasi penting.
+8. Data identitas customer mencakup nama, telepon, alamat, dan informasi pendukung.
+9. Dokumen customer didukung untuk:
+   - KTP,
+   - KK,
+   - NPWP,
+   - formulir booking,
+   - dokumen tambahan sesuai kategori.
+10. Unggah dokumen dapat dibatasi berdasarkan jenis dan ukuran file.
+11. Dokumen customer dapat dilihat atau dikelola pada modul Pemberkasan dan Google Drive.
+
+
+J. SALES
+
+1. Admin dan Team Leader Marketing dapat mengelola data sales.
+2. Melihat, mencari, menambah, mengubah, dan menghapus sales.
+3. Sales dapat dinonaktifkan.
+4. Sales yang sudah digunakan pada booking tidak dapat dihapus.
+5. Sales dapat ditautkan ke booking dan prospek CRM.
+
+
+K. BOOKING DAN PEMESANAN KAVLING
+
+1. Membuat booking untuk customer, sales, dan kavling.
+2. Melihat daftar booking.
+3. Melihat detail booking lengkap.
+4. Mengubah booking.
+5. Mengubah dokumen yang terkait dengan booking.
+6. Membatalkan atau menghapus booking sesuai aturan yang berlaku.
+7. Filter booking berdasarkan project, blok, kavling, sales, nama customer, dan status.
+8. Status booking:
+   - booking,
+   - process,
+   - akad,
+   - finish,
+   - cancelled.
+9. Perubahan data booking disimpan pada riwayat booking.
+10. Status kavling diperbarui mengikuti status booking.
+11. Sistem mencegah booking ganda pada kavling yang tidak tersedia.
+12. Booking dapat terkait dengan jadwal pembayaran per project.
+13. Booking memiliki ringkasan tagihan, pembayaran tahap, sisa tagihan, dan status pembayaran.
+14. Dokumen, pembayaran, proses bank, BI Checking, SP3, dan jadwal akad dapat ditinjau dari detail booking.
+
+
+L. PEMBAYARAN BOOKING
+
+1. Mencatat pembayaran booking.
+2. Melihat daftar pembayaran dan riwayat pembayaran per booking.
+3. Menentukan tahapan pembayaran sesuai pengaturan project.
+4. Admin dapat mengatur kategori dan nilai pembayaran project.
+5. Admin dapat mengelola jadwal pembayaran project.
+6. Jadwal pembayaran dapat ditetapkan atau dipindahkan ke booking.
+7. Admin dapat mengubah atau menghapus jadwal pembayaran booking.
+8. Pembayaran dapat dibuat sebagai alur Midtrans.
+9. Pembayaran Midtrans mendukung checkout, refresh status, callback, dan halaman kembali dari checkout.
+10. Webhook Midtrans menerima notifikasi status pembayaran.
+11. Admin dapat menyetujui atau menolak pembayaran.
+12. Marketing dapat mengajukan alasan pembayaran belum lunas.
+13. Admin dapat menyetujui atau menolak alasan belum lunas.
+14. Marketing dapat mengarsipkan atau menghapus arsip pembayaran sesuai kewenangan.
+15. Ringkasan pembayaran tersedia untuk laporan keuangan.
+16. Detail pembayaran dapat ditinjau berdasarkan booking.
+
+
+M. CRM MARKETING
+
+CRM Marketing tersedia dengan fitur prospek:
+1. Membuat, melihat, mengubah, mengarsipkan, memulihkan, dan menghapus permanen prospek.
+2. Data prospek mencakup nama, telepon, domisili, project, sales, penanggung jawab,
+   kategori, sumber, tanggal diterima, dan catatan.
+3. Filter prospek berdasarkan pencarian, kategori, sumber, project, sales, penanggung jawab,
+   dan status arsip.
+4. Kategori prospek meliputi nilai klasifikasi yang telah ditentukan aplikasi.
+5. Mencatat riwayat panggilan atau telepon pada prospek.
+6. Mencatat kunjungan atau survei.
+7. Mengubah hasil survei.
+8. Menjadwalkan dan mengubah follow-up prospek.
+9. Melihat riwayat perubahan follow-up.
+10. Menampilkan kalender aktivitas marketing.
+11. Menampilkan daftar follow-up yang perlu ditindaklanjuti.
+12. Menampilkan laporan CRM.
+13. Pembatasan data prospek dan booking berdasarkan kepemilikan atau hak Team Leader.
+14. Team Leader dapat mengelola prospek anggota marketing.
+15. Staff Marketing hanya mengelola data yang menjadi tanggung jawabnya sesuai hak akses.
+16. Prospek dapat ditautkan ke booking.
+17. Prospek dapat dilihat status booking akad atau finish-nya.
+
+
+N. SITE PLAN DAN LAYAR PEMETAAN
+
+1. Pembaca atau browser site plan dapat menampilkan denah per project.
+2. Admin dapat mengubah editor site plan.
+3. Marketing dapat membuka site plan project dan melihat status kavling.
+4. Posisi kavling dapat disimpan sebagai koordinat pada site plan.
+5. Area tambahan dapat ditambahkan pada site plan.
+6. Visualisasi dapat menampilkan hubungan kavling, project, booking, customer, sales, dan progres.
+7. Ekspor site plan tersedia dalam format workbook dan gambar atau format ekspor yang disediakan aplikasi.
+
+
+O. DASHBOARD PEMBANGUNAN
+
+Dashboard Pembangunan menampilkan:
+1. Ringkasan project dan blok.
+2. Total kavling.
+3. Status ketersediaan kavling.
+4. Rata-rata progress fisik.
+5. Rata-rata progress fasilitas.
+6. Pembaruan progres terbaru.
+7. Ringkasan pengeluaran saat ini.
+8. Progress project dan pembaruan per kavling.
+
+
+P. PROGRES PEMBANGUNAN FISIK
+
+1. Melihat daftar project, blok, kavling, dan tahapan pembangunan.
+2. Memfilter progress berdasarkan project dan blok.
+3. Melihat detail progress kavling.
+4. Melihat tahapan, persentase, catatan, project, blok, dan booking terkait.
+5. Menambah atau memperbarui progres setiap tahapan.
+6. Menghapus record progres jika diperlukan dan sesuai kewenangan.
+7. Progres dibatasi pada rentang persentase tahapan yang ditetapkan.
+8. Nilai progres dikontrol dalam rentang 0 sampai 100 persen.
+9. Riwayat progress mencatat nilai lama, nilai baru, waktu, pengguna, dan catatan.
+10. Preview progress tersedia sebelum penyimpanan atau export.
+11. Progress dapat diekspor ke Excel.
+12. Perbandingan progress dapat ditampilkan lintas kavling dan project.
+
+
+Q. FOTO PROGRES PEMBANGUNAN
+
+1. Mengunggah foto progres kavling.
+2. Foto dibatasi pada format gambar yang didukung dan ukuran maksimum.
+3. Setiap foto baru menyimpan persentase progres saat pengambilan.
+4. Foto mencatat waktu dan pengguna yang mengambil atau mengunggah.
+5. Foto aktif lama otomatis diarsipkan saat foto progres baru disimpan.
+6. Melihat arsip foto per kavling.
+7. Melihat detail atau membuka foto yang tersimpan.
+8. Menghapus foto aktif atau foto arsip.
+
+
+R. PROGRES FASILITAS UMUM
+
+1. Melihat daftar fasilitas umum.
+2. Memfilter fasilitas berdasarkan project dan kata pencarian.
+3. Melihat detail fasilitas beserta riwayat realisasi.
+4. Menambah nilai realisasi.
+5. Mengubah nilai realisasi.
+6. Menghapus realisasi jika diperlukan.
+7. Menyimpan catatan progres dan waktu perubahan.
+8. Riwayat mencatat pengguna yang melakukan perubahan.
+9. Status realisasi dihitung otomatis.
+
+
+S. DIVISI PEMBANGUNAN DAN PENGELUARAN
+
+1. Pembangunan dapat melihat modul finance.
+2. Pengeluaran dapat dicatat dan dikaitkan dengan project.
+3. Pengeluaran dapat dikaitkan dengan kavling atau fasilitas umum.
+4. Relasi kavling dan fasilitas divalidasi agar sesuai project yang dipilih.
+5. Pengeluaran dapat dicari dan difilter.
+6. Pengeluaran dapat dibuat, diubah, dan dihapus.
+7. Perubahan jumlah, kategori, tanggal, project, kavling, fasilitas, dan deskripsi tercatat.
+8. Riwayat pengeluaran menyimpan data lama dan data baru.
+
+
+T. DIVISI PEMBERKASAN
+
+Dashboard Pemberkasan menampilkan:
+1. Ringkasan booking yang perlu diproses.
+2. Status penyelesaian dokumen.
+3. Status proses bank.
+4. Status BI Checking.
+5. Status SP3.
+6. Jadwal akad.
+7. Booking yang terdaftar per project.
+
+
+U. PROSES PEMBERKASAN BOOKING
+
+1. Melihat daftar booking yang masuk pemberkasan.
+2. Memfilter berdasarkan project, blok, kavling, status booking, dan nama customer.
+3. Melihat detail booking dan identitas customer.
+4. Melihat project, blok, kavling, dan sales yang terkait.
+5. Melihat jumlah dokumen wajib dan dokumen yang telah selesai.
+6. Memperbarui status proses dokumen.
+7. Menentukan PIC dokumen.
+8. Menambah catatan proses.
+9. Sinkronisasi dokumen customer ke proses pemberkasan.
+10. Mengunggah dokumen booking.
+11. Mengulang unggahan dokumen yang gagal.
+12. Memperbarui atau mengganti dokumen.
+13. Menghapus dokumen sesuai kewenangan.
+14. Membuat atau memperbarui dokumen tambahan.
+
+
+V. PROSES BANK DAN BI CHECKING
+
+1. Mencatat nama bank.
+2. Memperbarui status proses bank.
+3. Menetapkan PIC proses bank.
+4. Mencatat waktu pengajuan.
+5. Mencatat waktu persetujuan.
+6. Menambahkan catatan proses bank.
+7. Mencatat status BI Checking.
+8. Proses bank mensyaratkan dokumen wajib lengkap.
+9. Proses akad mensyaratkan BI Checking disetujui.
+10. Urutan proses pemberkasan divalidasi agar status tidak melompat.
+
+
+W. SP3 DAN JADWAL AKAD
+
+1. Mencatat nomor SP3.
+2. Mencatat status SP3.
+3. Mencatat tanggal penerbitan SP3.
+4. Mencatat pembuat atau PIC SP3.
+5. Menambahkan catatan SP3.
+6. Menjadwalkan tanggal akad.
+7. Menentukan lokasi akad.
+8. Memperbarui status jadwal akad.
+9. Mencatat pembuat atau PIC jadwal akad.
+10. Menambahkan catatan jadwal akad.
+11. Kemajuan pemberkasan dapat memperbarui status booking dan kavling.
+
+
+X. DOKUMEN TAMBAHAN DAN GOOGLE DRIVE
+
+1. Melihat dokumen tambahan lintas booking.
+2. Memfilter dokumen berdasarkan project, tipe dokumen, status, dan pencarian.
+3. Mengunggah dokumen tambahan untuk booking.
+4. Status dokumen mencakup pending, uploading, uploaded, failed, dan archived.
+5. Admin atau Pemberkasan dapat melihat daftar dokumen customer.
+6. Melihat dokumen customer berdasarkan customer.
+7. Mengulang unggahan dokumen yang gagal.
+8. Mengganti dokumen yang sudah tersimpan.
+9. Menghapus dokumen dengan kewenangan tertentu.
+10. Admin dapat menghubungkan akun Google Drive.
+11. Callback OAuth Google Drive diproses oleh aplikasi.
+12. Dokumen dapat dikirim atau disinkronkan ke Google Drive melalui job dan antrian.
+13. Status percobaan unggahan dan kegagalan dapat ditinjau.
+
+
+Y. POSISI KAS DAN KEUANGAN
+
+Modul keuangan tersedia dengan ringkasan posisi kas:
+1. Melihat rekening atau akun kas.
+2. Menambah rekening kas.
+3. Mengubah rekening kas.
+4. Menghapus rekening kas.
+5. Melihat total saldo rekening kas.
+6. Melihat riwayat perubahan saldo rekening kas.
+7. Melihat perubahan saldo beserta pengguna yang melakukan perubahan.
+8. Melihat arus kas pemasukan dan pengeluaran.
+9. Menambah rencana arus kas.
+10. Menghapus rencana atau catatan arus kas.
+11. Memfilter rencana dan riwayat berdasarkan bulan.
+12. Menampilkan forecast mingguan berdasarkan bulan yang dipilih.
+13. Memisahkan status arus kas menjadi confirmed, potential, dan forecast.
+14. Menampilkan riwayat transaksi pada bulan tertentu.
+15. Menampilkan ringkasan pemasukan, pengeluaran, dan saldo.
+16. Menampilkan visualisasi site plan beserta status kavling dan booking pada modul keuangan.
+17. Menampilkan data pembayaran booking yang sudah disetujui pada periode terpilih.
+
+
+Z. LAPORAN PEMBAYARAN
+
+1. Melihat laporan ringkasan pembayaran booking.
+2. Melihat detail pembayaran per booking.
+3. Menampilkan jumlah pembayaran per tahapan.
+4. Menampilkan sisa tagihan.
+5. Menampilkan status setiap tahapan pembayaran.
+
+
+AA. PROGRESS REPORT LINTAS DIVISI
+
+1. Pengguna berwenang dapat membuat Progress Report.
+2. Membuat laporan dengan periode dan judul.
+3. Mengisi rincian aktivitas, foto pendukung, dan nilai progress.
+4. Melampirkan atau mengunggah foto laporan.
+5. Melihat daftar laporan progress.
+6. Melihat arsip laporan.
+7. Mengubah laporan yang masih dapat diedit.
+8. Menyimpan laporan sebagai draft.
+9. Mengirim laporan untuk review.
+10. Team Leader Pembangunan dapat menyetujui laporan.
+11. Team Leader Pembangunan dapat meminta revisi beserta catatan.
+12. Riwayat review menyimpan tindakan, reviewer, tanggal, dan catatan.
+13. Admin dapat melihat laporan lintas divisi.
+14. Admin dapat mengelompokkan laporan berdasarkan divisi.
+15. Ekspor laporan progress ke Excel.
+16. Ekspor progress pembangunan per kavling ke Excel.
+17. Ekspor Progress Report satu baris per laporan dengan periode, divisi, rincian,
+    progress, status, pembuat, dan riwayat review.
+18. Divisi yang belum memiliki laporan dapat tetap tercantum pada rekap yang tersedia.
+
+
+AB. ALERT DAN NOTIFIKASI INTERNAL
+
+1. Pengguna dapat membuat alert.
+2. Pengguna dapat melihat daftar alert.
+3. Pengguna dapat menambahkan judul, deskripsi, target, dan informasi alert.
+4. Pembangunan dapat mengirim alert dari modulnya.
+5. Pemberkasan dapat mengirim alert dari modulnya.
+6. Admin dapat melihat semua alert.
+7. Admin dapat menyelesaikan atau menutup alert.
+8. Status penyelesaian mencatat pengguna yang menyelesaikan dan waktu penyelesaian.
+9. Dashboard menampilkan jumlah alert aktif.
+10. Sistem menyediakan pengecekan jumlah alert pending untuk notifikasi.
+
+
+AC. RIWAYAT DAN AUDIT
+
+Sistem menyimpan riwayat untuk proses penting:
+1. Perubahan booking.
+2. Perubahan progress pembangunan.
+3. Perubahan realisasi fasilitas.
+4. Review Progress Report.
+5. Perubahan pengeluaran.
+6. Perubahan saldo rekening kas.
+7. Perubahan follow-up prospek.
+8. Aktivitas pengguna pada activity log.
+9. Status pembayaran dan pembayaran Midtrans.
+10. Riwayat proses dokumen dan unggahan.
+
+
+AD. KONTROL DATA DAN KEAMANAN
+
+1. Validasi input formulir utama.
+2. Validasi format file dan ukuran dokumen.
+3. Validasi rentang angka serta relasi data.
+4. Transaksi database untuk proses booking dan pembaruan progres penting.
+5. Pembatasan penghapusan data yang masih memiliki relasi penting.
+6. Proteksi akses halaman melalui middleware autentikasi, role, dan divisi.
+7. Penguncian data pada proses yang berisiko berubah bersamaan.
+8. Notifikasi sukses, gagal, peringatan, dan error pada alur operasional.
+9. Pembatasan akses API site plan menggunakan token atau kredensial autentikasi feed.
+10. Pembatasan pembayaran dan pencatatan status sesuai approval.
+
+
+AE. STATUS IMPLEMENTASI UMUM
+
+- Modul inti Admin, Marketing, Pembangunan, Pemberkasan, Keuangan, Alert,
+  Activity Log, CRM, Site Plan, dan Progress Report tersedia pada source code.
+- Integrasi Midtrans tersedia pada alur pembayaran booking.
+- Integrasi Google Drive tersedia pada alur dokumen.
+- API site plan tersedia untuk integrasi terbatas.
+- Fitur memerlukan data master aktual agar dapat digunakan secara penuh.
+- Status kesiapan deployment, hosting, domain, dan konfigurasi produksi perlu diverifikasi
+  langsung pada lingkungan operasional.
+- UAT lintas role Admin, Marketing, Pembangunan, Pemberkasan, dan Keuangan
+  diperlukan untuk memastikan istilah status, kewenangan, dan hasil laporan.

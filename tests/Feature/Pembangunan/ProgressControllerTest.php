@@ -220,6 +220,11 @@ test('construction staff can update progress without changing admin fields', fun
         'min_progress' => 1,
         'max_progress' => 30,
     ]);
+    $item = $stage->items()->create([
+        'name' => 'Pengecoran pondasi',
+        'order' => 1,
+        'weight' => 7.5,
+    ]);
     $progress = ConstructionProgress::create([
         'lot_id' => $lot->id,
         'stage_id' => $stage->id,
@@ -232,7 +237,8 @@ test('construction staff can update progress without changing admin fields', fun
     $this->actingAs($user)
         ->put(route('pembangunan.progress.records.update', [$property, $block, $lot, $progress]), [
             'stage_id' => $stage->id,
-            'progress' => 25,
+            'stage_item_ids' => [$item->id],
+            'details_tracked' => 1,
         ])
         ->assertRedirect(route('pembangunan.progress.show', [$property, $block, $lot]))
         ->assertSessionHas('success', 'Progress pembangunan berhasil diperbarui.');
@@ -245,6 +251,7 @@ test('construction staff can update progress without changing admin fields', fun
     $this->assertDatabaseHas('construction_progress', [
         'id' => $progress->id,
         'progress' => 25,
+        'details_tracked' => 1,
         'realization' => '12500000.00',
         'notes' => 'Realisasi dan catatan admin.',
         'updated_by' => $user->id,
@@ -260,6 +267,9 @@ test('construction staff can update progress without changing admin fields', fun
     ]);
     $this->get(route('pembangunan.progress.show', [$property, $block, $lot]))
         ->assertSee('Realisasi dan catatan admin.')
+        ->assertSee('Pengecoran pondasi')
+        ->assertSee('name="stage_item_ids[]"', false)
+        ->assertDontSee('name="progress"', false)
         ->assertSee('bg-orange-50', false)
         ->assertSee('bg-red-50', false)
         ->assertDontSee('name="realization"', false)
@@ -268,11 +278,13 @@ test('construction staff can update progress without changing admin fields', fun
 
     $this->put(route('pembangunan.progress.records.update', [$property, $block, $lot, $progress]), [
         'stage_id' => $stage->id,
+        'stage_item_ids' => [$item->id],
+        'details_tracked' => 1,
         'progress' => 30,
         'realization' => 1,
         'notes' => 'Tidak boleh diubah tim.',
     ])
-        ->assertSessionHasErrors(['realization', 'notes']);
+        ->assertSessionHasErrors(['progress', 'realization', 'notes']);
 
     $this->assertDatabaseHas('construction_progress', [
         'id' => $progress->id,
@@ -282,6 +294,160 @@ test('construction staff can update progress without changing admin fields', fun
     ]);
 
     expect(ConstructionProgressHistory::query()->where('construction_progress_id', $progress->id)->count())->toBe(1);
+});
+
+test('construction staff retain legacy progress until they select a detail', function () {
+    $division = Division::firstOrCreate(
+        ['slug' => 'pembangunan'],
+        ['name' => 'Pembangunan', 'is_active' => true]
+    );
+    $user = User::factory()->create([
+        'role' => 'staff_pembangunan',
+        'division_id' => $division->id,
+    ]);
+    $property = Property::create(['name' => 'Perumahan Progress Lama']);
+    $block = Block::create(['property_id' => $property->id, 'name' => 'A']);
+    $lot = Lot::create([
+        'block_id' => $block->id,
+        'lot_number' => '04',
+        'house_price' => 350000000,
+    ]);
+    $stage = $property->constructionStages()->create([
+        'name' => 'Pondasi',
+        'order' => 1,
+        'max_progress' => 30,
+    ]);
+    $progress = ConstructionProgress::create([
+        'lot_id' => $lot->id,
+        'stage_id' => $stage->id,
+        'progress' => 25,
+        'updated_by' => $user->id,
+    ]);
+
+    $this->actingAs($user)
+        ->put(route('pembangunan.progress.records.update', [$property, $block, $lot, $progress]), [
+            'stage_id' => $stage->id,
+            'details_tracked' => 0,
+        ])
+        ->assertRedirect(route('pembangunan.progress.show', [$property, $block, $lot]));
+
+    $this->assertDatabaseHas('construction_progress', [
+        'id' => $progress->id,
+        'progress' => 25,
+        'details_tracked' => 0,
+    ]);
+});
+
+test('admins can create progress with a valid realization history', function () {
+    $admin = User::factory()->create(['role' => 'admin']);
+    $property = Property::create(['name' => 'Perumahan Progress Admin']);
+    $block = Block::create([
+        'property_id' => $property->id,
+        'name' => 'A',
+    ]);
+    $lot = Lot::create([
+        'block_id' => $block->id,
+        'lot_number' => '03',
+        'house_price' => 350000000,
+    ]);
+    $stage = ConstructionStage::create([
+        'property_id' => $property->id,
+        'name' => 'Pondasi',
+        'order' => 1,
+        'min_progress' => 0,
+        'max_progress' => 30,
+        'is_active' => true,
+    ]);
+    $firstItem = $stage->items()->create([
+        'name' => 'Pembersihan area',
+        'order' => 1,
+        'weight' => 1.5,
+    ]);
+    $secondItem = $stage->items()->create([
+        'name' => 'Pengukuran lahan',
+        'order' => 2,
+        'weight' => 1.5,
+    ]);
+
+    $this->actingAs($admin)
+        ->post(route('pembangunan.progress.store', [$property, $block, $lot]), [
+            'stage_id' => $stage->id,
+            'stage_item_ids' => [$firstItem->id, $secondItem->id],
+            'details_tracked' => 1,
+            'notes' => 'Progress awal.',
+        ])
+        ->assertRedirect(route('pembangunan.progress.show', [$property, $block, $lot]))
+        ->assertSessionHas('success', 'Progress pembangunan berhasil ditambahkan.');
+
+    $progress = ConstructionProgress::query()
+        ->where('lot_id', $lot->id)
+        ->where('stage_id', $stage->id)
+        ->firstOrFail();
+
+    $this->assertDatabaseHas('construction_progress', [
+        'id' => $progress->id,
+        'progress' => 10,
+        'realization' => '0.00',
+        'notes' => 'Progress awal.',
+        'details_tracked' => 1,
+    ]);
+    $this->assertDatabaseHas('construction_progress_histories', [
+        'construction_progress_id' => $progress->id,
+        'progress' => 10,
+        'realization' => '0.00',
+        'previous_realization' => null,
+    ]);
+    $this->assertDatabaseHas('construction_progress_stage_items', [
+        'construction_progress_id' => $progress->id,
+        'construction_stage_item_id' => $firstItem->id,
+    ]);
+    $this->assertDatabaseHas('construction_progress_stage_items', [
+        'construction_progress_id' => $progress->id,
+        'construction_stage_item_id' => $secondItem->id,
+    ]);
+});
+
+test('construction staff cannot apply a detail from another stage', function () {
+    $division = Division::firstOrCreate(
+        ['slug' => 'pembangunan'],
+        ['name' => 'Pembangunan', 'is_active' => true]
+    );
+    $user = User::factory()->create([
+        'role' => 'staff_pembangunan',
+        'division_id' => $division->id,
+    ]);
+    $property = Property::create(['name' => 'Perumahan Detail Terbatas']);
+    $block = Block::create(['property_id' => $property->id, 'name' => 'A']);
+    $lot = Lot::create([
+        'block_id' => $block->id,
+        'lot_number' => '05',
+        'house_price' => 350000000,
+    ]);
+    $firstStage = $property->constructionStages()->create([
+        'name' => 'Tahap Pertama',
+        'order' => 1,
+        'max_progress' => 10,
+    ]);
+    $secondStage = $property->constructionStages()->create([
+        'name' => 'Tahap Kedua',
+        'order' => 2,
+        'max_progress' => 10,
+    ]);
+    $foreignItem = $secondStage->items()->create([
+        'name' => 'Rincian tahap kedua',
+        'order' => 1,
+        'weight' => 10,
+    ]);
+
+    $this->actingAs($user)
+        ->post(route('pembangunan.progress.store', [$property, $block, $lot]), [
+            'stage_id' => $firstStage->id,
+            'stage_item_ids' => [$foreignItem->id],
+            'details_tracked' => 1,
+        ])
+        ->assertSessionHasErrors(['stage_item_ids.0']);
+
+    expect(ConstructionProgress::query()->where('lot_id', $lot->id)->exists())->toBeFalse();
 });
 
 test('construction staff can create progress for an admin-defined stage', function () {
@@ -312,11 +478,22 @@ test('construction staff can create progress for an admin-defined stage', functi
         'max_progress' => 4,
         'is_active' => true,
     ]);
+    $firstItem = $stage->items()->create([
+        'name' => 'Pemasangan rangka',
+        'order' => 1,
+        'weight' => 1.4,
+    ]);
+    $secondItem = $stage->items()->create([
+        'name' => 'Pemasangan atap',
+        'order' => 2,
+        'weight' => 2,
+    ]);
 
     $this->actingAs($user)
         ->post(route('pembangunan.progress.store', [$property, $block, $lot]), [
             'stage_id' => $stage->id,
-            'progress' => 35,
+            'stage_item_ids' => [$firstItem->id],
+            'details_tracked' => 1,
         ])
         ->assertRedirect(route('pembangunan.progress.show', [$property, $block, $lot]))
         ->assertSessionHas('success', 'Progress pembangunan berhasil ditambahkan.');
@@ -328,6 +505,7 @@ test('construction staff can create progress for an admin-defined stage', functi
     $this->assertDatabaseHas('construction_progress', [
         'id' => $progress->id,
         'progress' => 35,
+        'details_tracked' => 1,
         'realization' => '0.00',
         'updated_by' => $user->id,
     ]);
@@ -342,7 +520,8 @@ test('construction staff can create progress for an admin-defined stage', functi
     $this->actingAs($user)
         ->put(route('pembangunan.progress.records.update', [$property, $block, $lot, $progress]), [
             'stage_id' => $stage->id,
-            'progress' => 50,
+            'stage_item_ids' => [$secondItem->id],
+            'details_tracked' => 1,
         ])
         ->assertRedirect(route('pembangunan.progress.show', [$property, $block, $lot]))
         ->assertSessionHas('success', 'Progress pembangunan berhasil diperbarui.');
@@ -350,12 +529,30 @@ test('construction staff can create progress for an admin-defined stage', functi
     $this->assertDatabaseHas('construction_progress', [
         'id' => $progress->id,
         'progress' => 50,
+        'details_tracked' => 1,
         'realization' => '0.00',
         'notes' => null,
     ]);
     $this->get(route('pembangunan.progress.show', [$property, $block, $lot]))
         ->assertSee('2.00%');
     expect(ConstructionProgressHistory::query()->where('construction_progress_id', $progress->id)->count())->toBe(2);
+
+    $this->put(route('pembangunan.progress.records.update', [$property, $block, $lot, $progress]), [
+        'stage_id' => $stage->id,
+        'details_tracked' => 1,
+    ])
+        ->assertRedirect(route('pembangunan.progress.show', [$property, $block, $lot]));
+
+    $this->assertDatabaseHas('construction_progress', [
+        'id' => $progress->id,
+        'progress' => 0,
+        'details_tracked' => 1,
+    ]);
+    $this->assertDatabaseMissing('construction_progress_stage_items', [
+        'construction_progress_id' => $progress->id,
+        'construction_stage_item_id' => $secondItem->id,
+    ]);
+    expect(ConstructionProgressHistory::query()->where('construction_progress_id', $progress->id)->count())->toBe(3);
 });
 
 test('construction staff can replace the current lot photo and see its captured progress in the archive', function () {
@@ -639,11 +836,16 @@ test('construction staff can report zero percent on a later stage before earlier
         'max_progress' => 100,
         'max_progress' => 60,
     ]);
+    $laterStage->items()->create([
+        'name' => 'Pekerjaan belum dimulai',
+        'order' => 1,
+        'weight' => 60,
+    ]);
 
     $this->actingAs($user)
         ->post(route('pembangunan.progress.store', [$property, $block, $lot]), [
             'stage_id' => $laterStage->id,
-            'progress' => 0,
+            'details_tracked' => 1,
         ])
         ->assertRedirect(route('pembangunan.progress.show', [$property, $block, $lot]))
         ->assertSessionHas('success');

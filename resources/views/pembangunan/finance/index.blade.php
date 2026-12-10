@@ -60,18 +60,18 @@
 
         @if($division === 'marketing')
             <section class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3" aria-label="Ringkasan keuangan marketing">
-                <article class="rounded-xl border border-blue-200 bg-blue-50 p-5 dark:border-blue-900 dark:bg-blue-950">
-                    <p class="text-sm font-medium text-blue-800 dark:text-blue-200">Total RAB Marketing</p>
-                    <p class="mt-2 text-3xl font-bold text-blue-950 dark:!text-white">Rp {{ number_format((float) $totalMarketingBudget, 0, ',', '.') }}</p>
+                <article class="rounded-xl border border-blue-200 bg-blue-50 p-5">
+                    <p class="text-sm font-medium text-blue-800">Total RAB Marketing</p>
+                    <p class="mt-2 text-3xl font-bold text-blue-950">Rp {{ number_format((float) $totalMarketingBudget, 0, ',', '.') }}</p>
                 </article>
-                <article class="rounded-xl border border-orange-200 bg-orange-50 p-5 dark:border-orange-900 dark:bg-orange-950">
-                    <p class="text-sm font-medium text-orange-800 dark:text-orange-200">Total Pengeluaran Marketing</p>
-                    <p class="mt-2 text-3xl font-bold text-orange-950 dark:!text-white">Rp {{ number_format((float) $totalExpense, 0, ',', '.') }}</p>
+                <article class="rounded-xl border border-orange-200 bg-orange-50 p-5">
+                    <p class="text-sm font-medium text-orange-800">Total Pengeluaran Marketing</p>
+                    <p class="mt-2 text-3xl font-bold text-orange-950">Rp {{ number_format((float) $totalExpense, 0, ',', '.') }}</p>
                 </article>
-                <article class="rounded-xl border {{ $totalMarketingDeviation < 0 ? 'border-red-200 bg-red-50 dark:border-red-900 dark:bg-red-950' : 'border-emerald-200 bg-emerald-50 dark:border-emerald-900 dark:bg-emerald-950' }} p-5">
-                    <p class="text-sm font-medium {{ $totalMarketingDeviation < 0 ? 'text-red-800 dark:text-red-200' : 'text-emerald-800 dark:text-emerald-200' }}">Deviasi Anggaran (RAB - Pengeluaran)</p>
-                    <p class="mt-2 text-3xl font-bold {{ $totalMarketingDeviation < 0 ? 'text-red-950 dark:!text-white' : 'text-emerald-950 dark:!text-white' }}">Rp {{ number_format((float) $totalMarketingDeviation, 0, ',', '.') }}</p>
-                    <p class="mt-1 text-xs {{ $totalMarketingDeviation < 0 ? 'text-red-700 dark:text-red-300' : 'text-emerald-700 dark:text-emerald-300' }}">
+                <article class="rounded-xl border {{ $totalMarketingDeviation < 0 ? 'border-red-200 bg-red-50' : 'border-emerald-200 bg-emerald-50' }} p-5">
+                    <p class="text-sm font-medium {{ $totalMarketingDeviation < 0 ? 'text-red-800' : 'text-emerald-800' }}">Deviasi Anggaran (RAB - Pengeluaran)</p>
+                    <p class="mt-2 text-3xl font-bold {{ $totalMarketingDeviation < 0 ? 'text-red-950' : 'text-emerald-950' }}">Rp {{ number_format((float) $totalMarketingDeviation, 0, ',', '.') }}</p>
+                    <p class="mt-1 text-xs {{ $totalMarketingDeviation < 0 ? 'text-red-700' : 'text-emerald-700' }}">
                         {{ $totalMarketingDeviation < 0 ? 'Pengeluaran melebihi RAB' : 'Sisa anggaran' }}
                     </p>
                 </article>
@@ -147,18 +147,18 @@
 
         @if($division === 'pembangunan')
             <section class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3" aria-label="Ringkasan keuangan pembangunan">
-                <article class="rounded-xl border border-blue-200 bg-blue-50 p-5 dark:border-blue-900 dark:bg-blue-950">
-                    <p class="text-sm font-medium text-blue-800 dark:text-blue-200">Total RAB Pembangunan</p>
-                    <p class="mt-2 text-3xl font-bold text-blue-950 dark:!text-white">Rp {{ number_format((float) $totalBudget, 0, ',', '.') }}</p>
+                <article class="rounded-xl border border-blue-200 bg-blue-50 p-5">
+                    <p class="text-sm font-medium text-blue-800">Total RAB Pembangunan</p>
+                    <p class="mt-2 text-3xl font-bold text-blue-950">Rp {{ number_format((float) $totalBudget, 0, ',', '.') }}</p>
                 </article>
-                <article class="rounded-xl border border-orange-200 bg-orange-50 p-5 dark:border-orange-900 dark:bg-orange-950">
-                    <p class="text-sm font-medium text-orange-800 dark:text-orange-200">Total Pengeluaran Pembangunan</p>
-                    <p class="mt-2 text-3xl font-bold text-orange-950 dark:!text-white">Rp {{ number_format((float) $totalExpense, 0, ',', '.') }}</p>
+                <article class="rounded-xl border border-orange-200 bg-orange-50 p-5">
+                    <p class="text-sm font-medium text-orange-800">Total Pengeluaran Pembangunan</p>
+                    <p class="mt-2 text-3xl font-bold text-orange-950">Rp {{ number_format((float) $totalExpense, 0, ',', '.') }}</p>
                 </article>
-                <article class="rounded-xl border {{ $totalConstructionDeviation < 0 ? 'border-red-200 bg-red-50 dark:border-red-900 dark:bg-red-950' : 'border-emerald-200 bg-emerald-50 dark:border-emerald-900 dark:bg-emerald-950' }} p-5">
-                    <p class="text-sm font-medium {{ $totalConstructionDeviation < 0 ? 'text-red-800 dark:text-red-200' : 'text-emerald-800 dark:text-emerald-200' }}">Deviasi Anggaran (RAB - Pengeluaran)</p>
-                    <p class="mt-2 text-3xl font-bold {{ $totalConstructionDeviation < 0 ? 'text-red-950 dark:!text-white' : 'text-emerald-950 dark:!text-white' }}">Rp {{ number_format((float) $totalConstructionDeviation, 0, ',', '.') }}</p>
-                    <p class="mt-1 text-xs {{ $totalConstructionDeviation < 0 ? 'text-red-700 dark:text-red-300' : 'text-emerald-700 dark:text-emerald-300' }}">
+                <article class="rounded-xl border {{ $totalConstructionDeviation < 0 ? 'border-red-200 bg-red-50' : 'border-emerald-200 bg-emerald-50' }} p-5">
+                    <p class="text-sm font-medium {{ $totalConstructionDeviation < 0 ? 'text-red-800' : 'text-emerald-800' }}">Deviasi Anggaran (RAB - Pengeluaran)</p>
+                    <p class="mt-2 text-3xl font-bold {{ $totalConstructionDeviation < 0 ? 'text-red-950' : 'text-emerald-950' }}">Rp {{ number_format((float) $totalConstructionDeviation, 0, ',', '.') }}</p>
+                    <p class="mt-1 text-xs {{ $totalConstructionDeviation < 0 ? 'text-red-700' : 'text-emerald-700' }}">
                         {{ $totalConstructionDeviation < 0 ? 'Pengeluaran melebihi RAB' : 'Sisa anggaran' }}
                     </p>
                 </article>

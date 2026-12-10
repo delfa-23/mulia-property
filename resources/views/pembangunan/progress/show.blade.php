@@ -44,15 +44,55 @@
                 stageId: '',
                 stageName: '',
                 stageWeight: 0,
-                progress: 0,
+                stageItemsById: @js($stages->mapWithKeys(fn ($stage) => [
+                    (string) $stage->id => $stage->items->map(fn ($item) => [
+                        'id' => (string) $item->id,
+                        'name' => $item->name,
+                        'weight' => (float) $item->weight,
+                    ])->values(),
+                ])->all()),
+                stageItems: [],
+                selectedItemIds: [],
+                detailsTracked: true,
+                legacyProgress: 0,
+                legacyProgressActive: false,
                 notes: '',
 
                 formatRupiah(value) {
                     return `Rp ${Number(value || 0).toLocaleString('id-ID')}`;
                 },
 
-                weightedProgress() {
-                    return Number(this.progress || 0) * Number(this.stageWeight || 0) / 100;
+                itemSelectionLabel() {
+                    return this.selectedItemIds.length
+                        ? `${this.selectedItemIds.length} rincian dipilih`
+                        : 'Pilih rincian yang selesai';
+                },
+
+                selectedWeight() {
+                    return this.stageItems.reduce((total, item) => {
+                        return this.selectedItemIds.includes(String(item.id))
+                            ? total + Number(item.weight || 0)
+                            : total;
+                    }, 0);
+                },
+
+                calculatedProgress() {
+                    const stageWeight = Number(this.stageWeight || 0);
+
+                    return stageWeight > 0
+                        ? Math.min(100, this.selectedWeight() / stageWeight * 100)
+                        : 0;
+                },
+
+                markDetailsTracked() {
+                    this.detailsTracked = true;
+                    this.legacyProgressActive = false;
+                },
+
+                clearLegacyProgress() {
+                    this.detailsTracked = true;
+                    this.selectedItemIds = [];
+                    this.legacyProgressActive = false;
                 },
 
                 openEditModal(button) {
@@ -62,7 +102,14 @@
                     this.stageId = Number(button.dataset.stageId);
                     this.stageName = button.dataset.stageName;
                     this.stageWeight = Number(button.dataset.stageWeight);
-                    this.progress = Number(button.dataset.progress);
+                    this.stageItems = this.stageItemsById[this.stageId] || [];
+                    this.selectedItemIds = JSON.parse(button.dataset.selectedItemIds || '[]')
+                        .map((itemId) => String(itemId));
+                    this.detailsTracked = !this.progressId || button.dataset.detailsTracked === '1';
+                    this.legacyProgress = Number(button.dataset.progress || 0);
+                    this.legacyProgressActive = Boolean(this.progressId)
+                        && !this.detailsTracked
+                        && this.legacyProgress > 0;
                     this.notes = button.dataset.notes;
                     this.modalOpen = true;
                 },
@@ -185,7 +232,7 @@
                     </p>
                 </div>
 
-                <span class="text-2xl font-bold text-red-700 dark:text-red-300">
+                <span class="text-2xl font-bold text-red-700 dark:text-red-800">
                     {{ number_format($progressFisik, 2) }}%
                 </span>
 
@@ -307,9 +354,9 @@
                         </p>
                     </div>
                     <div class="grid grid-cols-2 gap-3 sm:min-w-64">
-                        <div class="rounded-lg bg-emerald-50 px-3 py-2 dark:bg-emerald-950/40">
-                            <p class="text-xs text-emerald-800 dark:text-emerald-300">Progress total</p>
-                            <p class="mt-1 text-lg font-bold text-emerald-900 dark:text-emerald-200">
+                        <div class="rounded-lg bg-emerald-50 px-3 py-2 dark:bg-emerald-50">
+                            <p class="text-xs font-semibold text-emerald-800 dark:text-emerald-800">Progress total</p>
+                            <p class="mt-1 text-lg font-bold text-emerald-900 dark:text-emerald-900">
                                 {{ number_format($progressFisik, 2) }}%
                             </p>
                         </div>
@@ -325,8 +372,8 @@
 
             <div class="border-b border-zinc-200 bg-zinc-50 px-4 py-3 text-sm text-zinc-600 sm:px-6 dark:border-zinc-700 dark:bg-zinc-800/60 dark:text-zinc-300">
                 <span class="font-semibold text-zinc-800 dark:text-zinc-100">Cara mengisi:</span>
-                pilih <span class="font-semibold">Tambah Progress</span>, lalu masukkan persentase pekerjaan yang sudah selesai (0–100%).
-                Kontribusi tahapan dihitung otomatis dari progress × bobot.
+                pilih <span class="font-semibold">Tambah Progress</span>, lalu pilih rincian pekerjaan yang sudah selesai.
+                Bobot rincian terpilih dihitung otomatis menjadi progress tahap.
             </div>
 
             @if($stages->isEmpty())
@@ -358,26 +405,35 @@
                                         @if($stage->description)
                                             <p class="mt-1 text-sm text-zinc-500 dark:text-zinc-400">{{ $stage->description }}</p>
                                         @endif
+                                        @if($progressData?->details_tracked && $progressData->stageItems->isNotEmpty())
+                                            <p class="mt-1 text-xs font-semibold text-emerald-800 dark:text-emerald-800">
+                                                Rincian selesai: {{ $progressData->stageItems->pluck('name')->join(', ') }}
+                                            </p>
+                                        @elseif($progressData && (float) $progressData->progress > 0 && ! $progressData->details_tracked)
+                                            <p class="mt-1 text-xs font-semibold text-amber-800 dark:text-amber-800">
+                                                Progress lama belum dikaitkan dengan rincian.
+                                            </p>
+                                        @endif
                                     </div>
                                 </div>
                                 <span @class([
                                     'shrink-0 rounded-full px-2.5 py-1 text-xs font-medium',
                                     'bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300' => $stageProgress <= 0,
-                                    'bg-amber-100 text-amber-800 dark:bg-amber-950/50 dark:text-amber-300' => $stageProgress > 0 && $stageProgress < 100,
-                                    'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300' => $stageProgress >= 100,
+                                    'bg-amber-100 text-amber-900 dark:bg-amber-100 dark:text-amber-900' => $stageProgress > 0 && $stageProgress < 100,
+                                    'bg-emerald-100 text-emerald-900 dark:bg-emerald-100 dark:text-emerald-900' => $stageProgress >= 100,
                                 ])>
                                     {{ $stageStatus }}
                                 </span>
                             </div>
 
                             <div class="mt-4 grid grid-cols-2 gap-3">
-                                <div class="rounded-lg bg-emerald-50 p-3 dark:bg-emerald-950/30">
-                                    <p class="text-xs text-emerald-800 dark:text-emerald-300">Bobot</p>
-                                    <p class="mt-1 font-semibold text-emerald-900 dark:text-emerald-200">{{ number_format((float) $stage->max_progress, 2) }}%</p>
+                                <div class="rounded-lg bg-emerald-50 p-3 dark:bg-emerald-50">
+                                    <p class="text-xs font-semibold text-emerald-800 dark:text-emerald-800">Bobot</p>
+                                    <p class="mt-1 font-semibold text-emerald-900 dark:text-emerald-900">{{ number_format((float) $stage->max_progress, 2) }}%</p>
                                 </div>
-                                <div class="rounded-lg bg-orange-50 p-3 dark:bg-orange-950/30">
-                                    <p class="text-xs text-orange-800 dark:text-orange-300">Progress aktual</p>
-                                    <p class="mt-1 font-semibold text-orange-900 dark:text-orange-200">{{ number_format($stageProgress, 2) }}%</p>
+                                <div class="rounded-lg bg-orange-50 p-3 dark:bg-orange-50">
+                                    <p class="text-xs font-semibold text-orange-800 dark:text-orange-800">Progress aktual</p>
+                                    <p class="mt-1 font-semibold text-orange-900 dark:text-orange-900">{{ number_format($stageProgress, 2) }}%</p>
                                 </div>
                             </div>
 
@@ -413,6 +469,8 @@
                                 data-stage-name="{{ $stage->name }}"
                                 data-stage-weight="{{ $stage->max_progress }}"
                                 data-progress="{{ $progressData?->progress ?? 0 }}"
+                                data-selected-item-ids="{{ json_encode($progressData?->stageItems->modelKeys() ?? []) }}"
+                                data-details-tracked="{{ $progressData?->details_tracked ? '1' : '0' }}"
                                 data-notes="{{ $progressData?->notes ?? '' }}"
                                 class="mt-4 w-full rounded-lg bg-orange-600 px-4 py-3 text-sm font-semibold text-white hover:bg-orange-700"
                             >
@@ -442,9 +500,9 @@
                             <tr>
                                 <th class="w-16 px-4 py-3 text-center text-xs font-semibold uppercase tracking-wide text-zinc-500">No</th>
                                 <th class="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-zinc-500">Uraian Pekerjaan</th>
-                                <th class="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-emerald-800 dark:text-emerald-300">Bobot</th>
-                                <th class="min-w-40 px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-orange-800 dark:text-orange-300">Progress</th>
-                                <th class="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-red-800 dark:text-red-300">Bobot Hasil</th>
+                                <th class="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-emerald-800 dark:text-emerald-800">Bobot</th>
+                                <th class="min-w-40 px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-orange-800 dark:text-orange-800">Progress</th>
+                                <th class="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-red-800 dark:text-red-800">Bobot Hasil</th>
                                 <th class="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-zinc-500">Terakhir Update</th>
                                 <th class="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-zinc-500">Aksi</th>
                             </tr>
@@ -464,11 +522,20 @@
                                         @if($stage->description)
                                             <p class="mt-1 text-xs text-zinc-500 dark:text-zinc-400">{{ $stage->description }}</p>
                                         @endif
+                                        @if($progressData?->details_tracked && $progressData->stageItems->isNotEmpty())
+                                            <p class="mt-1 text-xs font-semibold text-emerald-800 dark:text-emerald-800">
+                                                Rincian selesai: {{ $progressData->stageItems->pluck('name')->join(', ') }}
+                                            </p>
+                                        @elseif($progressData && (float) $progressData->progress > 0 && ! $progressData->details_tracked)
+                                            <p class="mt-1 text-xs font-semibold text-amber-800 dark:text-amber-800">
+                                                Progress lama belum dikaitkan dengan rincian.
+                                            </p>
+                                        @endif
                                         @if($progressData?->notes)
                                             <p class="mt-1 text-xs text-zinc-600 dark:text-zinc-300">Catatan: {{ $progressData->notes }}</p>
                                         @endif
                                     </td>
-                                    <td class="whitespace-nowrap px-4 py-4 text-right font-medium text-emerald-800 dark:text-emerald-300">
+                                    <td class="whitespace-nowrap px-4 py-4 text-right font-semibold text-emerald-800 dark:text-emerald-800">
                                         {{ number_format((float) $stage->max_progress, 2) }}%
                                     </td>
                                     <td class="px-4 py-4">
@@ -479,12 +546,12 @@
                                                     style="width: {{ min(100, max(0, $stageProgress)) }}%"
                                                 ></div>
                                             </div>
-                                            <span class="w-16 text-right font-semibold text-orange-800 dark:text-orange-300">
+                                            <span class="w-16 text-right font-bold text-orange-800 dark:text-orange-800">
                                                 {{ number_format($stageProgress, 2) }}%
                                             </span>
                                         </div>
                                     </td>
-                                    <td class="whitespace-nowrap px-4 py-4 text-right font-semibold text-red-700 dark:text-red-300">
+                                    <td class="whitespace-nowrap px-4 py-4 text-right font-bold text-red-800 dark:text-red-800">
                                         {{ number_format($weightedProgress, 2) }}%
                                     </td>
                                     <td class="whitespace-nowrap px-4 py-4 text-zinc-500 dark:text-zinc-400">
@@ -499,6 +566,8 @@
                                             data-stage-name="{{ $stage->name }}"
                                             data-stage-weight="{{ $stage->max_progress }}"
                                             data-progress="{{ $progressData?->progress ?? 0 }}"
+                                            data-selected-item-ids="{{ json_encode($progressData?->stageItems->modelKeys() ?? []) }}"
+                                            data-details-tracked="{{ $progressData?->details_tracked ? '1' : '0' }}"
                                             data-notes="{{ $progressData?->notes ?? '' }}"
                                             class="rounded-lg bg-orange-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-orange-700"
                                         >
@@ -525,11 +594,11 @@
                         <tfoot class="border-t-2 border-zinc-300 bg-zinc-50 font-semibold dark:border-zinc-600 dark:bg-zinc-800">
                             <tr>
                                 <td colspan="2" class="px-4 py-4 text-right text-zinc-900 dark:text-white">Total</td>
-                                <td class="whitespace-nowrap px-4 py-4 text-right text-emerald-800 dark:text-emerald-300">
+                                <td class="whitespace-nowrap px-4 py-4 text-right font-semibold text-emerald-800 dark:text-emerald-800">
                                     {{ number_format($totalStageWeight, 2) }}%
                                 </td>
-                                <td class="px-4 py-4 text-right text-orange-800 dark:text-orange-300">—</td>
-                                <td class="whitespace-nowrap px-4 py-4 text-right text-red-700 dark:text-red-300">
+                                <td class="px-4 py-4 text-right font-semibold text-orange-800 dark:text-orange-800">—</td>
+                                <td class="whitespace-nowrap px-4 py-4 text-right font-bold text-red-800 dark:text-red-800">
                                     {{ number_format($progressFisik, 2) }}%
                                 </td>
                                 <td colspan="2"></td>
@@ -631,7 +700,7 @@
 >
     <div
         @click.outside="closeModal()"
-        class="w-full max-w-lg rounded-2xl bg-white p-6 shadow-xl dark:bg-zinc-900"
+        class="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl bg-white p-6 shadow-xl dark:bg-zinc-900"
     >
 
         <div class="mb-6">
@@ -656,6 +725,11 @@
                 name="stage_id"
                 x-model="stageId"
             >
+            <input
+                type="hidden"
+                name="details_tracked"
+                :value="detailsTracked ? '1' : '0'"
+            >
 
             <div class="space-y-5">
 
@@ -671,39 +745,88 @@
 
                 <div>
                     <label
-                        for="modal-progress"
+                        for="modal-stage-items"
                         class="mb-2 block text-sm font-medium"
                     >
-                        Progress (%)
+                        Rincian pekerjaan selesai
                     </label>
 
-                    <input
-                        id="modal-progress"
-                        type="number"
-                        name="progress"
-                        x-model="progress"
-                        min="0"
-                        max="100"
-                        step="0.01"
-                        required
-                        class="w-full rounded-lg border border-orange-300 bg-orange-50 px-4 py-2 dark:border-orange-700 dark:bg-zinc-800"
-                    >
+                    <div class="relative" x-data="{ itemsOpen: false }" @click.outside="itemsOpen = false">
+                        <button
+                            id="modal-stage-items"
+                            type="button"
+                            @click="itemsOpen = !itemsOpen"
+                            :aria-expanded="itemsOpen"
+                            class="flex w-full items-center justify-between rounded-lg border border-orange-300 bg-orange-50 px-4 py-2 text-left text-sm text-slate-900 transition hover:bg-orange-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-500 dark:border-orange-700 dark:bg-zinc-800 dark:text-white"
+                        >
+                            <span x-text="itemSelectionLabel()"></span>
+                            <span
+                                aria-hidden="true"
+                                :class="itemsOpen ? 'rotate-180' : ''"
+                                class="transition-transform"
+                            >⌄</span>
+                        </button>
+
+                        <div
+                            x-show="itemsOpen"
+                            x-cloak
+                            class="mt-2 max-h-52 w-full overflow-y-auto rounded-lg border border-slate-200 bg-white p-2 text-slate-900 shadow-inner"
+                        >
+                            <template x-if="stageItems.length === 0">
+                                <p class="px-3 py-2 text-sm text-slate-600">
+                                    Belum ada rincian. Tambahkan rincian di Tahapan Pembangunan terlebih dahulu.
+                                </p>
+                            </template>
+                            <template x-for="item in stageItems" :key="item.id">
+                                <label class="flex cursor-pointer items-start gap-3 rounded-md border border-transparent px-3 py-2 transition hover:border-orange-200 hover:bg-orange-50 focus-within:border-orange-300 focus-within:bg-orange-50">
+                                    <input
+                                        type="checkbox"
+                                        name="stage_item_ids[]"
+                                        :value="String(item.id)"
+                                        x-model="selectedItemIds"
+                                        @change="markDetailsTracked()"
+                                        class="mt-0.5 rounded border-slate-300 accent-orange-600 focus:ring-orange-500"
+                                    >
+                                    <span class="min-w-0 flex-1 break-words text-sm font-medium text-slate-900" x-text="item.name"></span>
+                                    <span class="shrink-0 rounded-full bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-600" x-text="`${Number(item.weight).toFixed(2)}%`"></span>
+                                </label>
+                            </template>
+                        </div>
+                    </div>
 
                     <p class="mt-1 text-xs text-zinc-500">
-                        Masukkan progress pekerjaan aktual dari 0 sampai 100%.
+                        Pilih beberapa rincian. Total bobot rincian terpilih menentukan progress tahap.
                     </p>
+                    <div
+                        x-show="legacyProgressActive"
+                        x-cloak
+                        class="mt-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-200"
+                    >
+                        <p>
+                            Progress lama <span class="font-semibold" x-text="`${legacyProgress.toFixed(2)}%`"></span>
+                            dipertahankan sampai rincian dipilih.
+                        </p>
+                        <button
+                            type="button"
+                            @click="clearLegacyProgress()"
+                            class="mt-2 font-semibold underline"
+                        >
+                            Mulai dari 0%
+                        </button>
+                    </div>
                 </div>
 
                 <div>
                     <label class="mb-2 block text-sm font-medium">
-                        Bobot Hasil Tahap
+                        Progress tahap
                     </label>
 
-                    <div class="rounded-lg bg-red-50 px-4 py-3 text-sm font-semibold text-red-700 dark:bg-red-900/20 dark:text-red-300">
-                        <span x-text="weightedProgress().toFixed(2)"></span>%
+                    <div class="rounded-lg bg-red-50 px-4 py-3 text-sm font-bold text-red-800 dark:bg-red-50 dark:text-red-800">
+                        <span x-text="calculatedProgress().toFixed(2)"></span>%
                     </div>
                     <p class="mt-1 text-xs text-zinc-500">
-                        Progress (%) × Bobot (%) ÷ 100.
+                        Bobot rincian terpilih:
+                        <span class="font-semibold" x-text="`${selectedWeight().toFixed(2)}%`"></span>
                     </p>
                 </div>
 

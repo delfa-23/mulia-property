@@ -95,6 +95,15 @@
     color: #10233d;
 }
 
+.auth-shell :is(label, [data-flux-label]) {
+    color: #475569;
+    font-weight: 600;
+}
+
+.auth-shell :is([data-flux-description], .text-slate-500, .text-gray-500) {
+    color: #64748b;
+}
+
 .auth-shell dialog[data-modal='password-help'] {
     border: 1px solid #e2e8f0;
     background-color: #ffffff !important;
@@ -127,10 +136,6 @@
     }
 }
 
-.app-main :is(h1, h2, h3) {
-    color: #10233d;
-}
-
 .app-main :is(.text-gray-900, .text-zinc-900, .text-black) {
     color: #10233d;
 }
@@ -151,7 +156,7 @@
     color: #64748b;
 }
 
-.app-main :is(.rounded-xl.border, .rounded-2xl.border, .rounded-lg.border) {
+.app-main :is(div, section, article, form):is(.rounded-xl.border, .rounded-2xl.border, .rounded-lg.border) {
     border-color: #e2e8f0;
     box-shadow: 0 4px 20px -2px rgb(16 35 61 / 5%), 0 2px 6px -1px rgb(16 35 61 / 3%);
 }
@@ -187,6 +192,17 @@
     border-color: #eb5120;
     outline-color: #eb5120;
     --tw-ring-color: #eb5120;
+}
+
+.app-main :is(input, textarea, select, button, a):focus-visible {
+    outline: 2px solid rgb(235 81 32 / 45%);
+    outline-offset: 2px;
+}
+
+.app-main :is(input, textarea, select):disabled {
+    cursor: not-allowed;
+    background-color: #f1f5f9;
+    color: #64748b;
 }
 
 .app-main :is([class~='dark:bg-zinc-900'], [class~='dark:bg-zinc-800'], [class~='dark:bg-gray-900'], [class~='dark:bg-gray-800']) {
@@ -276,4 +292,418 @@ select:focus[data-flux-control] {
     cursor: pointer;
     opacity: 1;
     filter: invert(28%) sepia(82%) saturate(2086%) hue-rotate(350deg) brightness(88%) contrast(92%);
+}
+
+/* Mulia Property dashboard system */
+:root {
+    --mulia-navy: #10233d;
+    --mulia-navy-2: #1e3a5f;
+    --mulia-orange: #eb5120;
+    --mulia-orange-dark: #d44215;
+    --mulia-surface: #ffffff;
+    --mulia-background: #f7f9fc;
+    --mulia-border: #e2e8f0;
+    --mulia-muted: #64748b;
+}
+
+body {
+    background:
+        radial-gradient(circle at top right, rgb(235 81 32 / 4%), transparent 24rem),
+        var(--mulia-background);
+}
+
+.app-main {
+    width: 100%;
+    max-width: 1600px;
+    margin-inline: auto;
+}
+
+.app-sidebar {
+    width: 280px;
+    box-shadow: 10px 0 30px rgb(16 35 61 / 8%);
+}
+
+.app-sidebar [data-flux-sidebar-header] {
+    min-height: 72px;
+    border-bottom: 1px solid rgb(255 255 255 / 18%);
+}
+
+.app-sidebar [data-flux-sidebar-nav] {
+    gap: 0.5rem;
+    padding-block: 0.75rem;
+}
+
+.app-sidebar [data-flux-sidebar-group] {
+    gap: 0.25rem;
+}
+
+.app-sidebar [data-flux-sidebar-group] > :first-child {
+    margin: 0.25rem 0.75rem 0.35rem;
+    font-size: 0.68rem;
+    font-weight: 800;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+}
+
+.app-sidebar [data-flux-sidebar-item] {
+    min-height: 42px;
+    margin-inline: 0.5rem;
+    border-radius: 8px;
+    padding-inline: 0.75rem;
+    font-size: 0.875rem;
+    font-weight: 650;
+    transition: background-color 160ms ease, color 160ms ease, transform 160ms ease;
+}
+
+.app-sidebar [data-flux-sidebar-item]:hover {
+    transform: translateX(2px);
+}
+
+.app-sidebar [data-flux-sidebar-item][data-current],
+.app-sidebar [data-flux-sidebar-item][data-active] {
+    border: 0;
+    box-shadow: 0 8px 18px rgb(16 35 61 / 18%);
+}
+
+.app-sidebar [data-flux-sidebar-item] svg {
+    width: 1.1rem;
+    height: 1.1rem;
+}
+
+.app-main :is(h1, h2, h3, h4) {
+    letter-spacing: -0.025em;
+}
+
+.app-main h1 {
+    font-size: clamp(1.75rem, 2vw, 2.25rem);
+    line-height: 1.15;
+}
+
+.app-main :is(div, section, article, form):is(.rounded-xl.border, .rounded-2xl.border, .rounded-lg.border) {
+    border-radius: 12px;
+    border-color: var(--mulia-border);
+    box-shadow: 0 10px 30px -12px rgb(16 35 61 / 14%), 0 2px 8px rgb(16 35 61 / 4%);
+}
+
+.app-main :is(div, section, article, form):is(.rounded-xl.border, .rounded-2xl.border, .rounded-lg.border):not([class*='bg-']):not([class*='dark:bg-']) {
+    background: var(--mulia-surface);
+}
+
+.app-main :is(.rounded-xl, .rounded-2xl) {
+    border-radius: 12px;
+}
+
+.app-main table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+}
+
+.app-main thead {
+    background: #f8fafc;
+}
+
+.app-main th {
+    height: 44px;
+    white-space: nowrap;
+}
+
+.app-main tbody tr {
+    transition: background-color 120ms ease;
+}
+
+.app-main tbody tr:hover {
+    background: #fff9f6;
+}
+
+.app-main :is(button, [role='button'], a) {
+    transition: border-color 140ms ease, background-color 140ms ease, color 140ms ease, box-shadow 140ms ease, transform 140ms ease;
+}
+
+.app-main :is(button, [role='button']):not(:disabled):active {
+    transform: translateY(1px);
+}
+
+.app-main :is(.bg-blue-600, .bg-accent) {
+    box-shadow: 0 8px 18px -8px rgb(235 81 32 / 65%);
+}
+
+.app-main :is(input, textarea, select) {
+    min-height: 42px;
+    border-radius: 8px;
+}
+
+.app-main :is(input, textarea, select)::placeholder {
+    color: #94a3b8;
+}
+
+.app-main :is(.bg-red-50, .bg-rose-50) {
+    border: 1px solid #fecaca;
+}
+
+.app-main :is(.bg-green-50, .bg-emerald-50) {
+    border: 1px solid #bbf7d0;
+}
+
+.app-main :is(.bg-orange-50, .bg-amber-50) {
+    border: 1px solid #fed7aa;
+}
+
+.app-main :is(.bg-blue-50, .bg-sky-50) {
+    border: 1px solid #fed7aa;
+}
+
+.app-main :is(.text-blue-600, .text-blue-700, .text-sky-600, .text-sky-700) {
+    color: var(--mulia-orange);
+}
+
+.app-main :is(.border-blue-200, .border-sky-200) {
+    border-color: #fed7aa;
+}
+
+.app-main :is(.bg-blue-500, .bg-blue-600, .bg-blue-700) {
+    background-color: var(--mulia-orange);
+}
+
+.app-main :is(.hover\:bg-blue-700:hover, .hover\:bg-blue-600:hover) {
+    background-color: var(--mulia-orange-dark);
+}
+
+.app-main nav[aria-label] :is(a, button),
+.app-main nav :is(a, button) {
+    border-radius: 8px;
+}
+
+.app-main dialog,
+.app-main [role='dialog'] {
+    border-radius: 14px;
+    border-color: var(--mulia-border);
+    box-shadow: 0 24px 70px rgb(16 35 61 / 20%);
+}
+
+.auth-shell {
+    background:
+        radial-gradient(circle at 12% 18%, rgb(235 81 32 / 14%), transparent 18rem),
+        linear-gradient(135deg, #fffaf7 0%, #f7f9fc 55%, #edf3f8 100%);
+}
+
+.auth-shell :is(.rounded-2xl, .rounded-xl) {
+    border-radius: 16px;
+    box-shadow: 0 24px 70px -24px rgb(16 35 61 / 22%);
+}
+
+@media (max-width: 1023px) {
+    .app-main {
+        padding: 1.25rem 1rem;
+    }
+
+    .app-sidebar {
+        width: min(86vw, 280px);
+    }
+}
+
+/* Contextual contrast for colored dashboard surfaces */
+.app-main header.bg-slate-950 :is(h1, h2, h3, h4, p, span, a) {
+    color: #ffffff;
+}
+
+.app-main section.bg-orange-600 :is(h1, h2, h3, h4, p, span, th, td, a) ,
+.app-main div.bg-orange-600 :is(h1, h2, h3, h4, p, span, th, td, a) {
+    color: #ffffff;
+}
+
+.app-main :is(.bg-white, .bg-slate-50, .bg-slate-100) :is(.text-slate-950, .text-slate-900, .text-gray-950, .text-gray-900, .text-zinc-950, .text-zinc-900) {
+    color: #10233d;
+}
+
+.app-main :is(.bg-white, .bg-slate-50, .bg-slate-100) :is(.text-slate-700, .text-slate-600, .text-gray-700, .text-gray-600, .text-zinc-700, .text-zinc-600) {
+    color: #475569;
+}
+
+.app-main :is(.bg-white, .bg-slate-50, .bg-slate-100) :is(.text-slate-500, .text-gray-500, .text-zinc-500) {
+    color: #64748b;
+}
+
+.app-sidebar :is(button, [data-flux-profile], [data-flux-menu-item]) {
+    color: #ffffff;
+}
+
+.app-main .payments-page {
+    width: min(100%, 1440px);
+    margin-inline: auto;
+    padding: 0 0 1.5rem;
+}
+
+.app-main .payments-page-heading h1 {
+    color: var(--mulia-navy);
+}
+
+.app-main .payments-page-heading p {
+    color: var(--mulia-muted);
+}
+
+.app-main .payments-page-heading > span {
+    flex-shrink: 0;
+}
+
+.app-main .payments-instructions-toggle {
+    border: 0;
+    background: transparent;
+    padding: 0.25rem 0.4rem;
+    color: #64748b;
+    font-size: 0.7rem;
+    font-weight: 600;
+}
+
+.app-main .payments-instructions-toggle:hover {
+    color: var(--mulia-orange-dark);
+}
+
+.app-main .payment-count-chip {
+    border-radius: 999px;
+    padding: 0.25rem 0.55rem;
+    font-size: 0.625rem;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.app-main .payment-count-active {
+    background: #eff6ff;
+    color: #1d4ed8;
+}
+
+.app-main .payment-count-pending {
+    background: #fff7ed;
+    color: #c2410c;
+}
+
+.app-main .payment-count-review {
+    background: #fef2f2;
+    color: #b91c1c;
+}
+
+.app-main .payment-step-number {
+    display: inline-flex;
+    width: 1.65rem;
+    height: 1.65rem;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    border-radius: 999px;
+    color: #ffffff;
+    font-size: 0.75rem;
+    font-weight: 800;
+}
+
+.app-main .payment-step-navy {
+    background: var(--mulia-navy);
+}
+
+.app-main .payment-step-orange {
+    background: var(--mulia-orange);
+}
+
+.app-main .payment-step-amber {
+    background: #f59e0b;
+}
+
+.app-main .payments-tabs {
+    border-bottom: 1px solid #dbe2ea;
+}
+
+.app-main .payments-tabs > a {
+    border-radius: 8px 8px 0 0;
+}
+
+.app-main .payments-results-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    margin-bottom: 0.75rem;
+    color: #64748b;
+    font-size: 0.7rem;
+}
+
+.app-main .payments-booking-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
+}
+
+.app-main .payments-customer-avatar {
+    display: inline-flex;
+    width: 2.5rem;
+    height: 2.5rem;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    border-radius: 0.65rem;
+    background: var(--mulia-navy);
+    color: #ffffff;
+    font-size: 0.75rem;
+    font-weight: 800;
+}
+
+.app-main .payments-status-pill {
+    border: 1px solid transparent;
+}
+
+.app-main .payments-status-pending {
+    border-color: #fed7aa;
+    background: #fff7ed;
+    color: #c2410c;
+}
+
+.app-main .payments-status-paid {
+    border-color: #a7f3d0;
+    background: #ecfdf5;
+    color: #047857;
+}
+
+.app-main .payments-status-partial {
+    border-color: #fecaca;
+    background: #fef2f2;
+    color: #b91c1c;
+}
+
+.app-main .payments-status-unpaid {
+    border-color: #cbd5e1;
+    background: #f1f5f9;
+    color: #475569;
+}
+
+.app-main .payments-booking-card {
+    border-left: 3px solid var(--mulia-navy);
+    border-radius: 0.8rem;
+}
+
+.app-main .payments-booking-summary {
+    background: #f8fafc;
+}
+
+.app-main .payments-stage {
+    border-radius: 0.6rem;
+    background: #ffffff;
+}
+
+@media (min-width: 1024px) {
+    .app-main .payments-booking-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 639px) {
+    .app-main .payments-page {
+        padding: 0 0 1rem;
+    }
+
+    .app-main .payments-instructions > div:first-child {
+        align-items: flex-start;
+    }
+
+    .app-main .payments-instructions > div:first-child > div {
+        justify-content: flex-start;
+    }
 }

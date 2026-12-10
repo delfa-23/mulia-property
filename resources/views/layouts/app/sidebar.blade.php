@@ -3,7 +3,7 @@
     <head>
         @include('partials.head')
     </head>
-    <body class="min-h-screen bg-white">
+    <body @class(['min-h-screen bg-white', 'payments-screen' => request()->routeIs('marketing.payments.index')])>
     <flux:sidebar sticky collapsible="mobile" class="app-sidebar relative z-50 border-e border-orange-600/30 bg-orange-600 text-white">
             <flux:sidebar.header>
                 <x-app-logo :sidebar="true" href="{{ route('dashboard') }}" wire:navigate />

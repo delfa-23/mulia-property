@@ -1,11 +1,11 @@
 <x-layouts::app :title="__('Pembayaran Booking')">
-    <div class="space-y-6">
-        <header class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+    <div class="payments-screen-content">
+        <div class="payments-page space-y-5">
+        <header class="payments-page-heading flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
-                <p class="text-xs font-semibold uppercase tracking-[0.16em] text-[#c2410c]">Marketing · Transaksi</p>
-                <h1 class="mt-1 text-2xl font-semibold tracking-tight text-[#10233d] sm:text-3xl">Pembayaran Booking</h1>
-                <p class="mt-1 text-sm text-[#526174]">
-                    Pantau tagihan customer dan kelola pembayaran booking melalui Midtrans.
+                <h1 class="text-2xl font-bold tracking-tight sm:text-3xl">Pembayaran Booking</h1>
+                <p class="mt-1 text-sm">
+                    Pantau tagihan customer, termasuk pembayaran Midtrans dan verifikasi pembayaran manual.
                 </p>
             </div>
             <span @class([
@@ -75,12 +75,70 @@
                 </div>
             </div>
         @endif
-        <div class="flex items-start gap-3 rounded-xl border border-[#cbd5e1] bg-white px-4 py-4 text-sm text-[#334155] shadow-sm">
-            <span class="flex size-7 shrink-0 items-center justify-center rounded-full bg-[#fff4ef] font-bold text-[#c2410c]" aria-hidden="true">i</span>
-            <p class="leading-6">
-                Setelah memilih <strong class="font-semibold text-[#10233d]">Bayar via Midtrans</strong>, customer memilih metode yang tersedia—seperti Virtual Account, QRIS, atau e-wallet—di halaman pembayaran Midtrans.
-            </p>
-        </div>
+        <section class="payments-instructions overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm" x-data="{ visible: true }" aria-labelledby="payment-instructions-heading">
+            <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-3">
+                <h2 id="payment-instructions-heading" class="text-sm font-bold text-slate-900">Status &amp; Instruksi Pembayaran</h2>
+                <div class="flex flex-wrap items-center gap-2">
+                    <span class="payment-count-chip payment-count-active">{{ $bookings->total() }} {{ $archive === 'archived' ? 'booking diarsipkan' : 'tagihan aktif' }}</span>
+                    <span class="payment-count-chip payment-count-pending">{{ collect($bookings->items())->filter(fn (array $row): bool => $row['pendingOrder'] !== null)->count() }} menunggu pembayaran</span>
+                    @if($pendingUnpaidReasons->isNotEmpty())
+                        <span class="payment-count-chip payment-count-review">{{ $pendingUnpaidReasons->count() }} alasan menunggu persetujuan</span>
+                    @endif
+                    <button type="button" class="payments-instructions-toggle" x-on:click="visible = ! visible" x-text="visible ? 'Sembunyikan' : 'Tampilkan'">Sembunyikan</button>
+                </div>
+            </div>
+            <div class="grid divide-y divide-slate-100 sm:grid-cols-3 sm:divide-x sm:divide-y-0" x-show="visible" x-transition>
+                <div class="flex gap-3 p-4">
+                    <span class="payment-step-number payment-step-navy">1</span>
+                    <div>
+                        <h3 class="text-sm font-bold text-slate-900">Bayar via Midtrans</h3>
+                        <p class="mt-1 text-xs leading-relaxed text-slate-600">Pilih tahap pembayaran dan lanjutkan dengan Virtual Account, QRIS, atau e-wallet yang tersedia.</p>
+                    </div>
+                </div>
+                <div class="flex gap-3 p-4">
+                    <span class="payment-step-number payment-step-orange">2</span>
+                    <div>
+                        <h3 class="text-sm font-bold text-slate-900">Bayar secara manual</h3>
+                        <p class="mt-1 text-xs leading-relaxed text-slate-600">Unggah bukti transfer, bukti pembayaran akan menunggu persetujuan admin.</p>
+                    </div>
+                </div>
+                <div class="flex gap-3 p-4">
+                    <span class="payment-step-number payment-step-amber">3</span>
+                    <div>
+                        <h3 class="text-sm font-bold text-slate-900">Ada kendala?</h3>
+                        <p class="mt-1 text-xs leading-relaxed text-slate-600">Ajukan alasan dari kartu booking. Jika disetujui admin, masa booking dapat diperbarui.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <nav aria-label="Daftar pembayaran" class="payments-tabs flex flex-wrap items-center gap-2">
+            <a
+                href="{{ route('marketing.payments.index', array_merge(request()->except('archive'), ['archive' => 'active'])) }}"
+                @class([
+                    'rounded-lg px-4 py-2 text-sm font-semibold',
+                    'bg-orange-600 text-white' => $archive === 'active',
+                    'border border-zinc-300 bg-white text-zinc-700 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200' => $archive !== 'active',
+                ])
+                wire:navigate
+            >Pembayaran Aktif <span class="ml-1 text-xs opacity-75">{{ $archive === 'active' ? $bookings->total() : '' }}</span></a>
+            <a
+                href="{{ route('marketing.payments.index', array_merge(request()->except('archive'), ['archive' => 'archived'])) }}"
+                @class([
+                    'rounded-lg px-4 py-2 text-sm font-semibold',
+                    'bg-orange-600 text-white' => $archive === 'archived',
+                    'border border-zinc-300 bg-white text-zinc-700 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200' => $archive !== 'archived',
+                ])
+                wire:navigate
+            >Arsip Pembayaran <span class="ml-1 text-xs opacity-75">{{ $archive === 'archived' ? $bookings->total() : '' }}</span></a>
+            @if(auth()->user()->isAdmin())
+                <a
+                    href="{{ route('admin.payment-settings.index') }}"
+                    class="ml-auto inline-flex min-h-10 items-center justify-center rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
+                    wire:navigate
+                >Konfigurasi</a>
+            @endif
+        </nav>
 
         <form method="GET" action="{{ route('marketing.payments.index') }}" class="space-y-4 rounded-xl border border-[#dbe2ea] bg-white p-4 shadow-sm sm:p-5">
             <input type="hidden" name="archive" value="{{ $archive }}">
@@ -118,43 +176,12 @@
             </div>
         </form>
 
-        <nav aria-label="Daftar pembayaran" class="flex flex-wrap items-center gap-2">
-            <a
-                href="{{ route('marketing.payments.index', array_merge(request()->except('archive'), ['archive' => 'active'])) }}"
-                @class([
-                    'rounded-lg px-4 py-2 text-sm font-semibold',
-                    'bg-orange-600 text-white' => $archive === 'active',
-                    'border border-zinc-300 bg-white text-zinc-700 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200' => $archive !== 'active',
-                ])
-                wire:navigate
-            >Pembayaran Aktif</a>
-            <a
-                href="{{ route('marketing.payments.index', array_merge(request()->except('archive'), ['archive' => 'archived'])) }}"
-                @class([
-                    'rounded-lg px-4 py-2 text-sm font-semibold',
-                    'bg-orange-600 text-white' => $archive === 'archived',
-                    'border border-zinc-300 bg-white text-zinc-700 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200' => $archive !== 'archived',
-                ])
-                wire:navigate
-            >Arsip Pembayaran</a>
-            @if(auth()->user()->isAdmin())
-                <a
-                    href="{{ route('admin.payment-settings.index') }}"
-                    class="ml-auto inline-flex min-h-10 items-center justify-center rounded-lg bg-[#eb5120] px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-[#d44215] focus:outline-none focus:ring-2 focus:ring-[#eb5120]/30 focus:ring-offset-2"
-                    wire:navigate
-                >Konfigurasi</a>
-            @endif
-        </nav>
-
-        <section class="overflow-hidden rounded-xl border border-[#dbe2ea] bg-white shadow-sm">
-            <div class="flex items-center justify-between gap-3 border-b border-[#e2e8f0] px-5 py-4">
-                <div>
-                    <h2 class="font-semibold text-[#10233d]">{{ $archive === 'archived' ? 'Arsip pembayaran' : 'Daftar pembayaran aktif' }}</h2>
-                    <p class="mt-0.5 text-sm text-[#64748b]">{{ $archive === 'archived' ? 'Riwayat booking yang pembayarannya telah diarsipkan' : 'Tagihan dan transaksi per booking' }}</p>
-                </div>
-                <span class="rounded-full bg-[#f1f5f9] px-3 py-1 text-sm font-semibold text-[#334155]">{{ $bookings->total() }} booking</span>
+        <section class="payments-results">
+            <div class="payments-results-meta">
+                <p>Menampilkan {{ $bookings->firstItem() ?? 0 }}–{{ $bookings->lastItem() ?? 0 }} dari {{ $bookings->total() }} booking</p>
+                <span>Urutan: booking terbaru</span>
             </div>
-            <div class="divide-y divide-zinc-200 dark:divide-zinc-700">
+            <div class="payments-booking-grid">
                 @forelse($bookings as $row)
                     @php
                         $booking = $row['booking'];
@@ -175,37 +202,82 @@
                             : ($nextStage === null && $bookingBalanceRemaining <= 0.009
                                 ? 'Lunas'
                                 : ($hasPaid ? 'Belum lunas' : 'Belum dibayar'));
+                        $bookingStatusLabel = match ($booking->status) {
+                            'booking' => 'Booking Aktif',
+                            'process' => 'Proses Berkas',
+                            'akad' => 'Akad',
+                            'finish' => 'Serah Terima',
+                            'cancelled' => 'Dibatalkan',
+                            default => ucfirst($booking->status),
+                        };
+                        $paidPercentage = min(100, max(0, (float) $summary['booking_paid_percentage']));
                     @endphp
-                    <article x-data class="space-y-5 rounded-xl bg-white p-5 shadow-sm dark:bg-zinc-900">
+                    <article x-data class="payments-booking-card space-y-5 rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
                         <div class="space-y-3">
                             <div class="flex flex-wrap items-start justify-between gap-3">
-                                <div>
-                                    <h3 class="font-semibold text-slate-950 dark:text-white">
-                                        {{ $booking->customer->name }}
-                                        <span class="font-normal text-slate-950 dark:text-white">· Booking #{{ $booking->id }}</span>
-                                    </h3>
-                                    <p class="mt-1 text-sm font-medium text-slate-950 dark:text-white">
-                                        {{ $booking->lot->block->property->name }} · Blok {{ $booking->lot->block->name }}/{{ $booking->lot->lot_number }}
-                                    </p>
-                                    <p class="mt-1 text-xs font-medium text-slate-900 dark:text-slate-100">
-                                        Tanggal booking {{ $booking->booking_date?->format('d/m/Y') ?? '-' }}
-                                        · Status {{ $booking->status === 'finish' ? 'Serah Terima Rumah' : ucfirst($booking->status) }}
-                                    </p>
+                                <div class="flex min-w-0 items-center gap-3">
+                                    <span class="payments-customer-avatar">{{ mb_strtoupper(mb_substr($booking->customer->name, 0, 2)) }}</span>
+                                    <div class="min-w-0">
+                                        <h3 class="truncate font-bold text-slate-950">{{ $booking->customer->name }}</h3>
+                                        <p class="text-xs font-medium text-slate-500">Booking #{{ $booking->id }} · {{ $booking->customer->phone }}</p>
+                                    </div>
                                 </div>
                                 <div class="flex flex-wrap items-center gap-2">
+                                    <span @class([
+                                        'payments-status-pill rounded-full px-2.5 py-1 text-xs font-semibold',
+                                        'payments-status-partial' => $booking->status === 'booking' || $booking->status === 'process',
+                                        'payments-status-paid' => $booking->status === 'akad' || $booking->status === 'finish',
+                                        'payments-status-unpaid' => $booking->status === 'cancelled',
+                                    ])>{{ $bookingStatusLabel }}</span>
                                     @if(auth()->user()->isAdmin() && $archive !== 'archived')
                                         <button type="button" x-on:click="$refs.scheduleDialog.showModal()" class="inline-flex min-h-10 items-center justify-center rounded-lg bg-orange-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-orange-700 focus:outline-none focus:ring-2 focus:ring-orange-600/40 focus:ring-offset-2">
                                             Tambah Pembayaran
                                         </button>
                                     @endif
                                     <span @class([
-                                        'rounded-full px-3 py-1 text-xs font-semibold',
-                                        'bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-200' => $paymentStatus === 'Menunggu pembayaran',
-                                        'bg-emerald-100 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-200' => $paymentStatus === 'Lunas',
-                                        'bg-blue-100 text-blue-900 dark:bg-blue-950 dark:text-blue-200' => $paymentStatus === 'Belum lunas',
-                                        'bg-zinc-100 text-zinc-800 dark:bg-zinc-800 dark:text-zinc-200' => $paymentStatus === 'Belum dibayar',
+                                        'payments-status-pill rounded-full px-2.5 py-1 text-xs font-semibold',
+                                        'payments-status-pending' => $paymentStatus === 'Menunggu pembayaran',
+                                        'payments-status-paid' => $paymentStatus === 'Lunas',
+                                        'payments-status-partial' => $paymentStatus === 'Belum lunas',
+                                        'payments-status-unpaid' => $paymentStatus === 'Belum dibayar',
                                     ])>{{ $paymentStatus }}</span>
                                 </div>
+                            </div>
+
+                            <div class="grid gap-2 border-y border-slate-100 py-3 text-xs sm:grid-cols-2 xl:grid-cols-4">
+                                <div>
+                                    <span class="block text-slate-500">Perumahan</span>
+                                    <span class="font-semibold text-slate-800">{{ $booking->lot->block->property->name }}</span>
+                                </div>
+                                <div>
+                                    <span class="block text-slate-500">Blok / Kavling</span>
+                                    <span class="font-semibold text-slate-800">{{ $booking->lot->block->name }}/{{ $booking->lot->lot_number }}</span>
+                                </div>
+                                <div>
+                                    <span class="block text-slate-500">Tanggal booking</span>
+                                    <span class="font-semibold text-slate-800">{{ $booking->booking_date?->format('d M Y') ?? '-' }}</span>
+                                </div>
+                                <div>
+                                    <span class="block text-slate-500">Total tagihan</span>
+                                    <span class="font-semibold text-slate-800">Rp {{ number_format((float) $summary['house_price'], 0, ',', '.') }}</span>
+                                </div>
+                            </div>
+
+                            <div class="payments-booking-summary rounded-lg bg-slate-50 p-3">
+                                <div class="flex flex-wrap items-end justify-between gap-3">
+                                    <div>
+                                        <p class="text-[10px] font-bold uppercase tracking-wide text-slate-500">Nominal terbayar</p>
+                                        <p class="mt-1 text-lg font-bold text-emerald-700">Rp {{ number_format((float) $summary['booking_paid'], 0, ',', '.') }}</p>
+                                    </div>
+                                    <div class="text-right">
+                                        <p class="text-[10px] font-bold uppercase tracking-wide text-slate-500">Sisa pembayaran</p>
+                                        <p class="mt-1 text-lg font-bold text-rose-700">Rp {{ number_format((float) $bookingBalanceRemaining, 0, ',', '.') }}</p>
+                                    </div>
+                                </div>
+                                <div class="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-200">
+                                    <div class="h-full rounded-full bg-emerald-500" style="width: {{ $paidPercentage }}%"></div>
+                                </div>
+                                <p class="mt-1 text-[10px] text-slate-500">{{ number_format($paidPercentage, 0) }}% terbayar dari harga rumah</p>
                             </div>
 
                             @if(auth()->user()->isAdmin() && $archive !== 'archived')
@@ -250,7 +322,7 @@
                                 </dialog>
                             @endif
 
-                            <div class="grid gap-3 sm:grid-cols-2">
+                            <div class="space-y-2">
                                 @foreach($visiblePaymentStages as $stage)
                                     @php
                                         $stagePendingOrder = $booking->paymentOrders->first(fn ($order): bool => $order->status === 'pending'
@@ -267,7 +339,7 @@
                                             && ! $isExpired
                                             && $archive !== 'archived';
                                     @endphp
-                                    <div x-data class="rounded-lg border border-slate-300 bg-slate-50 p-3 dark:border-zinc-700 dark:bg-zinc-800">
+                                    <div x-data class="payments-stage rounded-lg border border-slate-200 bg-slate-50 p-4">
                                         <div class="flex justify-between gap-3 text-sm">
                                             <span class="font-medium text-slate-950 dark:text-white">{{ $stage['label'] }}</span>
                                             <span @class([
@@ -518,8 +590,9 @@
                 @endforelse
             </div>
             @if($bookings->hasPages())
-                <div class="border-t border-zinc-200 px-5 py-4 dark:border-zinc-700">{{ $bookings->links() }}</div>
+                <div class="mt-5">{{ $bookings->links() }}</div>
             @endif
         </section>
+        </div>
     </div>
 </x-layouts::app>
