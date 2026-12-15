@@ -3,28 +3,26 @@
     <head>
         @include('partials.head')
     </head>
-    <body class="auth-shell min-h-screen bg-[#F7F9FC] text-[#10233D] antialiased">
+    <body class="auth-shell min-h-screen bg-[#F9F0E4] text-[#013F18] antialiased">
         @php
-            $brandLogoPath = file_exists(public_path('images/mulia-property-logo.svg'))
-                ? 'images/mulia-property-logo.svg'
-                : (file_exists(public_path('images/mulia-property-logo.png'))
-                    ? 'images/mulia-property-logo.png'
-                    : null);
+            $brandLogoPath = file_exists(public_path('images/sigmaland-property-logo.png'))
+                ? 'images/sigmaland-property-logo.png'
+                : null;
         @endphp
 
         <div class="grid min-h-screen lg:grid-cols-[1.05fr_0.95fr]">
-            <section class="relative isolate flex min-h-[230px] items-end overflow-hidden bg-[#10233D] sm:min-h-[280px] lg:min-h-screen">
+            <section class="relative isolate flex min-h-[230px] items-end overflow-hidden bg-[#013F18] sm:min-h-[280px] lg:min-h-screen">
                 <img src="{{ asset('images/al-maksum-residence.jpeg') }}" alt="Kawasan perumahan Al Maksum Residence" fetchpriority="high" class="absolute inset-0 size-full object-cover object-center">
-                <div class="absolute inset-0 bg-[#10233D]/55"></div>
+                <div class="absolute inset-0 bg-[#013F18]/55"></div>
                 <div class="relative z-10 w-full p-6 text-white sm:p-10 lg:p-14">
                     <a href="{{ route('home') }}" class="mb-8 inline-flex items-center gap-3" style="margin-left: -0.5rem;" wire:navigate>
                         @if($brandLogoPath)
-                            <img src="{{ asset($brandLogoPath) }}" alt="Mulia Property" class="h-16 w-56 object-cover object-center">
+                            <img src="{{ asset($brandLogoPath) }}" alt="Sigmaland Property by PT Mulia Berkah Berdaya" class="h-16 w-56 object-contain object-center">
                         @else
-                            <span class="flex size-10 items-center justify-center rounded-lg bg-[#EB5120] text-white">
+                            <span class="flex size-10 items-center justify-center rounded-lg bg-[#C5A059] text-[#013F18]">
                                 <flux:icon name="building-office-2" class="size-5" />
                             </span>
-                            <span class="text-sm font-black uppercase tracking-[0.14em]">Mulia Property</span>
+                            <span class="text-sm font-black uppercase tracking-[0.14em]">Sigmaland Property by PT Mulia Berkah Berdaya</span>
                         @endif
                     </a>
                     <p class="text-xs font-bold uppercase tracking-[0.18em] text-orange-200">Mulia Residence</p>
@@ -37,18 +35,18 @@
                 <div class="w-full max-w-md">
                     <div class="mb-8 lg:hidden" style="margin-left: -0.5rem;">
                         @if($brandLogoPath)
-                            <img src="{{ asset($brandLogoPath) }}" alt="Mulia Property" class="h-14 w-52 object-cover object-center">
+                            <img src="{{ asset($brandLogoPath) }}" alt="Sigmaland Property by PT Mulia Berkah Berdaya" class="h-14 w-52 object-contain object-center">
                         @else
-                            <div class="flex items-center gap-3 text-[#10233D]">
-                                <span class="flex size-9 items-center justify-center rounded-lg bg-[#EB5120] text-white"><flux:icon name="building-office-2" class="size-5" /></span>
-                                <span class="text-sm font-black uppercase tracking-[0.14em]">Mulia Property</span>
+                            <div class="flex items-center gap-3 text-[#013F18]">
+                                <span class="flex size-9 items-center justify-center rounded-lg bg-[#C5A059] text-[#013F18]"><flux:icon name="building-office-2" class="size-5" /></span>
+                                <span class="text-sm font-black uppercase tracking-[0.14em]">Sigmaland Property by PT Mulia Berkah Berdaya</span>
                             </div>
                         @endif
                     </div>
 
                     {{ $slot }}
 
-                    <p class="mt-8 text-center text-xs text-slate-400">&copy; {{ now()->year }} Mulia Property</p>
+                    <p class="mt-8 text-center text-xs text-slate-400">&copy; {{ now()->year }} Sigmaland Property by PT Mulia Berkah Berdaya</p>
                 </div>
             </main>
         </div>

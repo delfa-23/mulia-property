@@ -58,6 +58,22 @@
                 </div>
             @endif
         </section>
+        @foreach($documentGroups as $groupLabel => $documentTypes)
+            @foreach($documentTypes as $documentType)
+                @php($documentFormId = 'document-upload-form-'.$loop->parent->index.'-'.$loop->index)
+                <form
+                    id="{{ $documentFormId }}"
+                    method="POST"
+                    action="{{ route('pemberkasan.bookings.documents.store', $booking) }}"
+                    enctype="multipart/form-data"
+                >
+                    @csrf
+                    <input type="hidden" name="document_type" value="{{ $documentType }}">
+                    <input type="hidden" name="document_category" value="{{ $groupLabel === 'BI Checking' ? 'standard' : 'other' }}">
+                </form>
+            @endforeach
+        @endforeach
+
         <form method="POST" action="{{ route('pemberkasan.bookings.update', $booking) }}" enctype="multipart/form-data" class="space-y-6 text-zinc-900">
             @csrf @method('PUT')
             <section class="rounded-xl border border-zinc-200 bg-white p-6">
@@ -99,13 +115,15 @@
                             <div class="mt-3 grid gap-4 sm:grid-cols-2">
                                 @foreach($documentTypes as $documentType)
                                     @php($driveDocument = $documentsByType->get($documentType) ?? $documentsByType->get($legacyDocumentTypes[$documentType] ?? ''))
+                                    @php($documentFormId = 'document-upload-form-'.$loop->parent->index.'-'.$loop->index)
                                     <div class="rounded-lg border border-zinc-200 p-4">
                                         <label for="document-upload-{{ $loop->parent->index }}-{{ $loop->index }}" class="mb-2 block text-sm font-medium">{{ $documentType }}</label>
                                         <input
                                             id="document-upload-{{ $loop->parent->index }}-{{ $loop->index }}"
                                             type="file"
-                                            name="document_uploads[{{ $documentType }}]"
+                                            name="document"
                                             accept=".jpg,.jpeg,.png,.pdf"
+                                            form="{{ $documentFormId }}"
                                             class="w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm"
                                         >
                                         <p class="mt-1 text-xs text-zinc-500">PDF/JPG/PNG, maksimal 10 MB.</p>
@@ -123,7 +141,13 @@
                                         @elseif($driveDocument)
                                             <p class="mt-2 text-xs font-medium text-amber-700">Dokumen belum tersimpan di Google Drive.</p>
                                         @endif
-                                        @error('document_uploads.'.$documentType)<p class="mt-1 text-xs text-red-600">{{ $message }}</p>@enderror
+                                        <button
+                                            type="submit"
+                                            form="{{ $documentFormId }}"
+                                            class="mt-3 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700"
+                                        >
+                                            Simpan Dokumen
+                                        </button>
                                     </div>
                                 @endforeach
                             </div>

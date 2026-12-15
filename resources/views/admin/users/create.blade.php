@@ -14,7 +14,7 @@
             </h1>
 
             <p class="mt-1 text-sm text-gray-500">
-                Buat akun baru untuk pengguna Mulia Property.
+                Buat akun baru untuk pengguna Sigmaland Property by PT Mulia Berkah Berdaya.
             </p>
         </div>
 

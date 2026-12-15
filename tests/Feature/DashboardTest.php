@@ -315,6 +315,30 @@ test('admin dashboard shows construction budget progress and facility cash summa
         'progress' => 50,
         'updated_by' => $admin->id,
     ]);
+    $completedLot = Lot::create([
+        'block_id' => $block->id,
+        'lot_number' => '02',
+        'house_price' => 500000000,
+        'status' => 'available',
+    ]);
+    $completedStage = ConstructionStage::create([
+        'name' => 'Pondasi Selesai',
+        'order' => 2,
+        'max_progress' => 100,
+        'is_active' => true,
+    ]);
+    ConstructionProgress::create([
+        'lot_id' => $completedLot->id,
+        'stage_id' => $completedStage->id,
+        'progress' => 100,
+        'updated_by' => $admin->id,
+    ]);
+    $notStartedLot = Lot::create([
+        'block_id' => $block->id,
+        'lot_number' => '03',
+        'house_price' => 500000000,
+        'status' => 'available',
+    ]);
     Budget::create([
         'property_id' => $property->id,
         'lot_id' => $lot->id,
@@ -332,6 +356,17 @@ test('admin dashboard shows construction budget progress and facility cash summa
         'category' => 'Material',
         'amount' => 100000,
     ]);
+    foreach ([$completedLot, $notStartedLot] as $excludedLot) {
+        ExpenseTransaction::create([
+            'property_id' => $property->id,
+            'lot_id' => $excludedLot->id,
+            'division' => 'pembangunan',
+            'transaction_number' => 'EXP-RINGKASAN-'.$excludedLot->lot_number,
+            'transaction_date' => now()->toDateString(),
+            'category' => 'Material',
+            'amount' => 200000,
+        ]);
+    }
     $facility = CommonFacility::create([
         'property_id' => $property->id,
         'name' => 'Jalan Utama',
@@ -347,7 +382,6 @@ test('admin dashboard shows construction budget progress and facility cash summa
         'category' => 'Fasilitas',
         'amount' => 50000,
     ]);
-
     $this->actingAs($admin)
         ->get(route('admin.dashboard', ['property_id' => $property->id]))
         ->assertViewHas('constructionFinanceSummary', [

@@ -211,10 +211,6 @@ class DashboardController extends Controller
             ->where('purpose', 'pembangunan')
             ->whereNull('facility_id')
             ->sum('amount');
-        $constructionExpense = (float) (clone $expenseStats)
-            ->where('division', 'pembangunan')
-            ->whereNull('facility_id')
-            ->sum('amount');
         $constructionLots = (clone $lotStats)
             ->with([
                 'constructionProgresses' => fn ($query) => $query
@@ -223,6 +219,18 @@ class DashboardController extends Controller
                 'budgets' => fn ($query) => $query->where('purpose', 'pembangunan'),
             ])
             ->get();
+        $activeConstructionLotIds = $constructionLots
+            ->filter(function (Lot $lot): bool {
+                $progress = $lot->constructionProgressPercentage();
+
+                return $progress > 0 && $progress < 100;
+            })
+            ->pluck('id');
+        $constructionExpense = (float) (clone $expenseStats)
+            ->where('division', 'pembangunan')
+            ->whereNull('facility_id')
+            ->whereIn('lot_id', $activeConstructionLotIds)
+            ->sum('amount');
         $constructionProgressValue = $constructionLots
             ->sum(fn (Lot $lot): float => $lot->constructionProgressValue());
 

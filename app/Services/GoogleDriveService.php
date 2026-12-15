@@ -339,7 +339,7 @@ class GoogleDriveService
         $client->setClientSecret($clientSecret);
         $client->setRedirectUri($redirectUri);
         $client->addScope(['openid', 'email', Drive::DRIVE]);
-        $client->setApplicationName(config('app.name', 'Mulia Property'));
+        $client->setApplicationName(config('app.name', 'Sigmaland Property by PT Mulia Berkah Berdaya'));
 
         return $client;
     }

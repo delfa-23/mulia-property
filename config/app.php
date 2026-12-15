@@ -13,7 +13,7 @@ return [
     |
     */
 
-    'name' => env('APP_NAME', 'Laravel'),
+    'name' => env('APP_NAME', 'Sigmaland Property by PT Mulia Berkah Berdaya'),
 
     /*
     |--------------------------------------------------------------------------

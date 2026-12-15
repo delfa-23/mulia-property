@@ -143,13 +143,13 @@
         <form method="GET" action="{{ route('marketing.payments.index') }}" class="space-y-4 rounded-xl border border-[#dbe2ea] bg-white p-4 shadow-sm sm:p-5">
             <input type="hidden" name="archive" value="{{ $archive }}">
             <div>
-                <h2 class="text-base font-semibold text-[#10233d]">Cari pembayaran</h2>
+                <h2 class="text-base font-semibold text-[#013F18]">Cari pembayaran</h2>
                 <p class="mt-1 text-sm text-[#64748b]">Persempit daftar berdasarkan perumahan, status booking, atau customer.</p>
             </div>
             <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-[1fr_1fr_1.4fr_auto] xl:items-end">
                 <div>
                     <label for="payment-property" class="mb-2 block text-sm font-semibold text-[#334155]">Perumahan</label>
-                    <select id="payment-property" name="property_id" class="w-full rounded-lg border border-[#cbd5e1] bg-white px-3 py-2.5 text-sm text-[#10233d] focus:border-[#eb5120] focus:outline-none focus:ring-2 focus:ring-[#eb5120]/20">
+                    <select id="payment-property" name="property_id" class="w-full rounded-lg border border-[#cbd5e1] bg-white px-3 py-2.5 text-sm text-[#013F18] focus:border-[#013F18] focus:outline-none focus:ring-2 focus:ring-[#013F18]/20">
                         <option value="">Semua perumahan</option>
                         @foreach($properties as $property)
                             <option value="{{ $property->id }}" @selected(($filters['property_id'] ?? '') == $property->id)>{{ $property->name }}</option>
@@ -158,7 +158,7 @@
                 </div>
                 <div>
                     <label for="payment-booking-status" class="mb-2 block text-sm font-semibold text-[#334155]">Status booking</label>
-                    <select id="payment-booking-status" name="status" class="w-full rounded-lg border border-[#cbd5e1] bg-white px-3 py-2.5 text-sm text-[#10233d] focus:border-[#eb5120] focus:outline-none focus:ring-2 focus:ring-[#eb5120]/20">
+                    <select id="payment-booking-status" name="status" class="w-full rounded-lg border border-[#cbd5e1] bg-white px-3 py-2.5 text-sm text-[#013F18] focus:border-[#013F18] focus:outline-none focus:ring-2 focus:ring-[#013F18]/20">
                         <option value="">Semua status</option>
                         @foreach(['booking' => 'Booking', 'process' => 'Proses', 'akad' => 'Akad', 'finish' => 'Serah Terima Rumah', 'cancelled' => 'Dibatalkan'] as $value => $label)
                             <option value="{{ $value }}" @selected(($filters['status'] ?? '') === $value)>{{ $label }}</option>
@@ -167,11 +167,11 @@
                 </div>
                 <div>
                     <label for="payment-search" class="mb-2 block text-sm font-semibold text-[#334155]">Customer / kavling</label>
-                    <input id="payment-search" name="search" type="search" value="{{ $filters['search'] ?? '' }}" placeholder="Nama, telepon, blok, atau nomor kavling" class="w-full rounded-lg border border-[#cbd5e1] bg-white px-3 py-2.5 text-sm text-[#10233d] placeholder:text-[#94a3b8] focus:border-[#eb5120] focus:outline-none focus:ring-2 focus:ring-[#eb5120]/20">
+                    <input id="payment-search" name="search" type="search" value="{{ $filters['search'] ?? '' }}" placeholder="Nama, telepon, blok, atau nomor kavling" class="w-full rounded-lg border border-[#cbd5e1] bg-white px-3 py-2.5 text-sm text-[#013F18] placeholder:text-[#94a3b8] focus:border-[#013F18] focus:outline-none focus:ring-2 focus:ring-[#013F18]/20">
                 </div>
                 <div class="flex flex-wrap items-end gap-2">
-                    <button type="submit" class="inline-flex min-h-11 items-center justify-center rounded-lg bg-[#eb5120] px-5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#d44215] focus:outline-none focus:ring-2 focus:ring-[#eb5120]/30 focus:ring-offset-2">Terapkan filter</button>
-                    <a href="{{ route('marketing.payments.index') }}" class="inline-flex min-h-11 items-center justify-center rounded-lg border border-[#cbd5e1] px-4 text-sm font-semibold text-[#475569] transition hover:bg-[#f8fafc] hover:text-[#10233d]">Reset</a>
+                    <button type="submit" class="inline-flex min-h-11 items-center justify-center rounded-lg bg-[#013F18] px-5 text-sm font-semibold text-[#F9F0E4] shadow-sm transition hover:bg-[#012D12] focus:outline-none focus:ring-2 focus:ring-[#013F18]/30 focus:ring-offset-2">Terapkan filter</button>
+                    <a href="{{ route('marketing.payments.index') }}" class="inline-flex min-h-11 items-center justify-center rounded-lg border border-[#cbd5e1] px-4 text-sm font-semibold text-[#475569] transition hover:bg-[#F9F0E4] hover:text-[#013F18]">Reset</a>
                 </div>
             </div>
         </form>
@@ -423,7 +423,7 @@
                                                         </div>
                                                         <div>
                                                             <label for="payment-proof-{{ $booking->id }}-{{ $stage['key'] }}" class="mb-1.5 block text-sm font-medium text-zinc-800 dark:text-zinc-200">Bukti pembayaran</label>
-                                                            <input id="payment-proof-{{ $booking->id }}-{{ $stage['key'] }}" type="file" name="proof" accept=".jpg,.jpeg,.png,.pdf" required class="w-full cursor-pointer rounded-lg border border-slate-400 bg-white text-sm text-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#eb5120]/30 file:mr-3 file:cursor-pointer file:rounded-md file:border-0 file:bg-[#eb5120] file:px-4 file:py-2 file:text-sm file:font-semibold file:text-white hover:file:bg-[#d44215] dark:border-zinc-600 dark:bg-zinc-950 dark:text-zinc-200">
+                                                            <input id="payment-proof-{{ $booking->id }}-{{ $stage['key'] }}" type="file" name="proof" accept=".jpg,.jpeg,.png,.pdf" required class="w-full cursor-pointer rounded-lg border border-slate-400 bg-white text-sm text-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#013F18]/30 file:mr-3 file:cursor-pointer file:rounded-md file:border-0 file:bg-[#013F18] file:px-4 file:py-2 file:text-sm file:font-semibold file:text-[#F9F0E4] hover:file:bg-[#012D12] dark:border-zinc-600 dark:bg-zinc-950 dark:text-zinc-200">
                                                         </div>
                                                         <button type="submit" class="w-full rounded-lg border border-orange-600 px-4 py-2.5 text-sm font-semibold text-orange-700 hover:bg-orange-50 dark:text-orange-300 dark:hover:bg-orange-950">Ajukan Pembayaran Manual</button>
                                                         <p class="text-xs text-slate-600 dark:text-slate-300">Pembayaran manual menunggu persetujuan admin.</p>

@@ -40,7 +40,7 @@
             ],
             default => [
                 'title' => 'Dashboard',
-                'description' => 'Welcome to Mulia Property.',
+                'description' => 'Welcome to Sigmaland Property by PT Mulia Berkah Berdaya.',
                 'items' => ['View your work', 'Review recent activity', 'Update your profile'],
             ],
         };

@@ -256,7 +256,7 @@
         </div>
 
         <section class="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm dark:border-zinc-700 dark:bg-zinc-900">
-            <div class="flex flex-wrap items-center justify-between gap-3 bg-[#f54b00] px-6 py-5 text-white">
+            <div class="flex flex-wrap items-center justify-between gap-3 bg-[#013F18] px-6 py-5 text-[#F9F0E4]">
                 <div>
                     <p class="text-sm font-bold uppercase tracking-[0.12em]">Keuangan Pembangunan</p>
                     <h2 class="mt-1 text-xl font-bold">Ringkasan Anggaran</h2>
@@ -311,7 +311,7 @@
             <div class="space-y-1 px-6 pb-5 text-xs text-slate-500 dark:text-zinc-400">
                 <p class="font-semibold">Catatan:</p>
                 <p>1. Deviasi nilai berdasarkan progress adalah nilai berdasarkan progress dikurangi realisasi pengeluaran pembangunan unit rumah.</p>
-                <p>2. Realisasi pengeluaran pembangunan unit rumah diinput oleh admin.</p>
+                <p>2. Realisasi pengeluaran pembangunan unit rumah adalah jumlah pengeluaran dari unit rumah yang sedang dikerjakan (progress lebih dari 0% dan kurang dari 100%).</p>
             </div>
         </section>
 
