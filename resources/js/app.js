@@ -419,6 +419,8 @@ const initializeSitePlanViewers = () => {
 		const lotBlock = viewer.querySelector('[data-site-plan-lot-block]');
 		const lotCustomer = viewer.querySelector('[data-site-plan-lot-customer]');
 		const lotCustomerRow = viewer.querySelector('[data-site-plan-customer-row]');
+		const documentCategories = viewer.querySelector('[data-site-plan-document-categories]');
+		const documentSection = viewer.querySelector('[data-site-plan-document-section]');
 		const lotSales = viewer.querySelector('[data-site-plan-lot-sales]');
 		const lotSalesRow = viewer.querySelector('[data-site-plan-sales-row]');
 		const unmappedMessage = viewer.querySelector('[data-site-plan-unmapped]');
@@ -426,6 +428,8 @@ const initializeSitePlanViewers = () => {
 		const viewport = viewer.querySelector('[data-site-plan-viewport]');
 		const zoomContent = viewer.querySelector('[data-site-plan-zoom-content]');
 		const zoomLabel = viewer.querySelector('[data-site-plan-zoom-label]');
+		const planImage = viewer.querySelector('[data-site-plan-image]');
+		const sitePlanMap = viewer.querySelector('[data-site-plan-map]');
 		const modal = viewer.querySelector('[data-site-plan-modal]');
 		const modalClose = viewer.querySelector('[data-site-plan-modal-close]');
 
@@ -463,6 +467,29 @@ const initializeSitePlanViewers = () => {
 			if (lotCustomer) {
 				lotCustomer.textContent = lotButton.dataset.lotCustomer ?? '';
 				lotCustomerRow.hidden = ! lotCustomer.textContent;
+			}
+
+			if (documentCategories && documentSection) {
+				const categories = JSON.parse(lotButton.dataset.lotDocumentCategories ?? '[]');
+				documentCategories.replaceChildren(...categories.map((category) => {
+					const row = document.createElement('div');
+					row.className = 'flex items-center justify-between gap-3 border-b border-slate-100 pb-2 last:border-b-0 last:pb-0';
+
+					const categoryLabel = document.createElement('span');
+					categoryLabel.textContent = category.label;
+
+					const categoryStatus = document.createElement('span');
+					const hasDocument = category.has_document === true;
+					categoryStatus.textContent = hasDocument ? 'Ada berkas' : 'Kosong';
+					categoryStatus.className = hasDocument
+						? 'rounded-full bg-emerald-100 px-2 py-1 text-xs font-medium text-emerald-800'
+						: 'rounded-full bg-slate-100 px-2 py-1 text-xs font-medium text-slate-600';
+
+					row.append(categoryLabel, categoryStatus);
+
+					return row;
+				}));
+				documentSection.hidden = lotButton.dataset.lotMapped === 'false';
 			}
 
 			if (lotSales) {
@@ -559,13 +586,45 @@ const initializeSitePlanViewers = () => {
 			});
 		});
 
-		if (viewport && zoomContent && zoomLabel) {
+		if (viewport && zoomContent && zoomLabel && sitePlanMap) {
 			let zoom = 1;
+			let mapHeightRatio = 1;
 			let panStart = null;
 			const applyZoom = () => {
-				zoomContent.style.width = `${zoom * 100}%`;
+				const baseWidth = Math.max(1, viewport.clientWidth - 16);
+				const mapWidth = Math.ceil(baseWidth * zoom);
+				zoomContent.style.width = `${mapWidth}px`;
+				sitePlanMap.style.height = `${mapWidth * mapHeightRatio}px`;
 				zoomLabel.textContent = `${Math.round(zoom * 100)}%`;
 			};
+			const fitMapToViewport = () => {
+				const imageAspectRatio = planImage?.naturalWidth && planImage?.naturalHeight
+					? planImage.naturalHeight / planImage.naturalWidth
+					: 0;
+
+				if (imageAspectRatio > 0) {
+					const cropWidth = Number(sitePlanMap?.dataset.sitePlanCropWidth) || 100;
+					const cropHeight = Number(sitePlanMap?.dataset.sitePlanCropHeight) || 100;
+					mapHeightRatio = cropHeight / cropWidth * imageAspectRatio;
+					sitePlanMap.style.aspectRatio = String(1 / mapHeightRatio);
+					sitePlanMap.querySelectorAll('[data-site-plan-card-text]').forEach((text) => {
+						const centerX = Number(text.dataset.sitePlanCardText);
+						text.setAttribute(
+							'transform',
+							`translate(${centerX} 0) scale(${imageAspectRatio} 1) translate(${-centerX} 0)`,
+						);
+					});
+				}
+
+				applyZoom();
+			};
+
+			if (planImage?.complete) {
+				fitMapToViewport();
+			} else {
+				planImage?.addEventListener('load', fitMapToViewport, { once: true });
+			}
+			window.addEventListener('resize', fitMapToViewport, { passive: true });
 
 			viewer.querySelector('[data-site-plan-zoom-in]')?.addEventListener('click', () => {
 				zoom = Math.min(4, Number((zoom + 0.25).toFixed(2)));
@@ -582,23 +641,58 @@ const initializeSitePlanViewers = () => {
 			});
 
 			viewport.addEventListener('pointerdown', (event) => {
-				if (event.button !== 0 || event.target.closest('[data-site-plan-lot]')) {
+				if (event.button !== 0) {
 					return;
 				}
 
-				panStart = { x: event.clientX, y: event.clientY, left: viewport.scrollLeft, top: viewport.scrollTop };
-				viewport.setPointerCapture(event.pointerId);
-				viewport.classList.add('cursor-grabbing');
+				panStart = {
+					x: event.clientX,
+					y: event.clientY,
+					left: viewport.scrollLeft,
+					top: viewport.scrollTop,
+					moved: false,
+				};
 			});
 			viewport.addEventListener('pointermove', (event) => {
 				if (! panStart) {
 					return;
 				}
 
-				viewport.scrollLeft = panStart.left - (event.clientX - panStart.x);
-				viewport.scrollTop = panStart.top - (event.clientY - panStart.y);
+				const deltaX = event.clientX - panStart.x;
+				const deltaY = event.clientY - panStart.y;
+
+				if (! panStart.moved && Math.hypot(deltaX, deltaY) < 4) {
+					return;
+				}
+
+				if (! panStart.moved) {
+					panStart.moved = true;
+					viewport.setPointerCapture(event.pointerId);
+					viewport.classList.add('cursor-grabbing');
+				}
+
+				event.preventDefault();
+				viewport.scrollLeft = panStart.left - deltaX;
+				viewport.scrollTop = panStart.top - deltaY;
 			});
+			let suppressLotClick = false;
+			viewport.addEventListener('click', (event) => {
+				if (! suppressLotClick) {
+					return;
+				}
+
+				suppressLotClick = false;
+				event.preventDefault();
+				event.stopPropagation();
+			}, true);
 			const stopPan = () => {
+				if (panStart?.moved) {
+					suppressLotClick = true;
+					window.setTimeout(() => {
+						suppressLotClick = false;
+					}, 0);
+				}
+
 				panStart = null;
 				viewport.classList.remove('cursor-grabbing');
 			};

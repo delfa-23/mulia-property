@@ -113,7 +113,7 @@ class DashboardController extends Controller
                 ! $leadAccess->canManageTeam($request->user()),
                 fn ($query) => $query->where('created_by', $request->user()->id),
             )
-            ->with(['customer', 'sales'])
+            ->with(['customer', 'sales', 'pemberkasanDocuments:id,booking_id,document_type,status'])
             ->latest('id');
 
         $recentBookings = $filterBookingsByProperty(Booking::query())
@@ -174,6 +174,7 @@ class DashboardController extends Controller
                 ->with([
                     'block',
                     'currentProgressReport',
+                    'constructionProgresses.stage',
                     'bookings' => $visibleBookingDetails,
                 ])
                 ->whereHas('block', fn ($query) => $query->where('property_id', $propertyId))
@@ -183,11 +184,6 @@ class DashboardController extends Controller
         $sitePlanAreas = $selectedProperty
             ? $selectedProperty->sitePlanAreas()
                 ->where('site_plan_path', $selectedProperty->site_plan_path)
-                ->with([
-                    'lot.block',
-                    'lot.currentProgressReport',
-                    'lot.bookings' => $visibleBookingDetails,
-                ])
                 ->orderBy('id')
                 ->get()
             : collect();

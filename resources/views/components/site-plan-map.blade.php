@@ -22,11 +22,57 @@
         'cancelled' => 'blocked',
         default => $status,
     };
+    $lotsById = $lots->keyBy('id');
     $mappedLotIds = $areas->whereNotNull('lot_id')->pluck('lot_id');
     $legacyMappedLots = $lots
         ->filter(fn ($lot): bool => is_array($positionForLot($lot)) && ! $mappedLotIds->contains($lot->id))
         ->values();
     $mappedLotCount = $mappedLotIds->merge($legacyMappedLots->pluck('id'))->unique()->count();
+    $sitePlanCropBounds = ['x' => 0, 'y' => 0, 'width' => 100, 'height' => 100];
+    $cardPaletteForStatus = fn (string $status): array => match ($status) {
+        'booked' => ['background' => '#dcf5e6', 'border' => '#15803d', 'label' => '#166534'],
+        'process' => ['background' => '#fff1c4', 'border' => '#a16207', 'label' => '#854d0e'],
+        'akad' => ['background' => '#fee2e2', 'border' => '#b91c1c', 'label' => '#991b1b'],
+        'blocked' => ['background' => '#e2e8f0', 'border' => '#475569', 'label' => '#334155'],
+        default => ['background' => '#ffffff', 'border' => '#d8dfdc', 'label' => '#74807c'],
+    };
+    $documentCategoryDefinitions = [
+        [
+            'label' => 'BI Checking',
+            'card_label' => 'BI',
+            'document_types' => array_merge(
+                \App\Services\PemberkasanDocumentService::BI_CHECKING_DOCUMENT_TYPES,
+                \App\Services\PemberkasanDocumentService::LEGACY_BI_CHECKING_DOCUMENT_TYPES,
+            ),
+        ],
+        [
+            'label' => 'Berkas Customer',
+            'card_label' => 'Customer',
+            'document_types' => array_merge(
+                \App\Services\PemberkasanDocumentService::ADDITIONAL_MARKETING_DOCUMENT_TYPES,
+                ['KK'],
+            ),
+        ],
+        [
+            'label' => 'Berkas Properti',
+            'card_label' => 'Properti',
+            'document_types' => \App\Services\PemberkasanDocumentService::PROPERTY_DOCUMENT_TYPES,
+        ],
+    ];
+    $documentStatusesForBooking = function ($booking) use ($documentCategoryDefinitions) {
+        $documents = $booking?->pemberkasanDocuments ?? collect();
+
+        return collect($documentCategoryDefinitions)
+            ->map(fn (array $category): array => [
+                'label' => $category['label'],
+                'card_label' => $category['card_label'],
+                'has_document' => $documents->contains(
+                    fn ($document): bool => $document->status === 'uploaded'
+                        && in_array($document->document_type, $category['document_types'], true),
+                ),
+            ])
+            ->values();
+    };
 @endphp
 
 <section id="site-plan" class="space-y-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
@@ -68,13 +114,25 @@
                     <button type="button" data-site-plan-zoom-reset class="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-700">Reset</button>
                     <span data-site-plan-zoom-label class="text-xs tabular-nums text-slate-500">100%</span>
                 </div>
-                <div data-site-plan-viewport class="min-w-0 overflow-auto rounded-lg border border-slate-200 bg-slate-50 p-2">
-                    <div data-site-plan-zoom-content class="relative min-w-160" style="width: 100%;">
-                        <img src="{{ $property->sitePlanUrl($sitePlanPath) }}" alt="Denah {{ $property->name }}" class="block h-auto w-full select-none" draggable="false">
-                        <svg viewBox="0 0 100 100" preserveAspectRatio="none" class="absolute inset-0 h-full w-full overflow-visible" aria-label="Area siteplan">
+                <div data-site-plan-viewport class="min-w-0 select-none overflow-auto rounded-lg border border-slate-200 bg-slate-50 p-2">
+                    <div data-site-plan-zoom-content class="relative" style="width: 100%;">
+                        <img data-site-plan-image src="{{ $property->sitePlanUrl($sitePlanPath) }}" alt="" aria-hidden="true" class="hidden" draggable="false">
+                        <svg
+                            data-site-plan-map
+                            data-site-plan-crop-width="{{ $sitePlanCropBounds['width'] }}"
+                            data-site-plan-crop-height="{{ $sitePlanCropBounds['height'] }}"
+                            viewBox="{{ $sitePlanCropBounds['x'] }} {{ $sitePlanCropBounds['y'] }} {{ $sitePlanCropBounds['width'] }} {{ $sitePlanCropBounds['height'] }}"
+                            preserveAspectRatio="none"
+                            class="block w-full select-none"
+                            draggable="false"
+                            style="aspect-ratio: {{ $sitePlanCropBounds['width'] / $sitePlanCropBounds['height'] }};"
+                            role="img"
+                            aria-label="Denah {{ $property->name }} dengan area kavling"
+                        >
+                            <image href="{{ $property->sitePlanUrl($sitePlanPath) }}" x="0" y="0" width="100" height="100" preserveAspectRatio="none"></image>
                             @foreach($areas as $area)
                                 @php
-                                    $lot = $area->lot;
+                                    $lot = $lotsById->get($area->lot_id);
                                     if ($lot && (int) $lot->block->property_id !== (int) $property->id) {
                                         $lot = null;
                                     }
@@ -86,8 +144,60 @@
                                         fn (array $point): string => number_format($point['x'], 4, '.', '').','.number_format($point['y'], 4, '.', ''),
                                         $area->polygon,
                                     ));
+                                    $polygonX = array_column($area->polygon, 'x');
+                                    $polygonY = array_column($area->polygon, 'y');
+                                    $cardBounds = [
+                                        'x' => min($polygonX),
+                                        'y' => min($polygonY),
+                                        'width' => max($polygonX) - min($polygonX),
+                                        'height' => max($polygonY) - min($polygonY),
+                                    ];
+                                    $cardX = $cardBounds['x'];
+                                    $cardY = $cardBounds['y'];
+                                    $cardWidth = $cardBounds['width'];
+                                    $cardHeight = $cardBounds['height'];
+                                    $cardShortSide = min($cardWidth, $cardHeight);
+                                    $cardBorderWidth = $cardShortSide * 0.025;
+                                    $cardBorderRadius = $cardShortSide * 0.12;
                                     $booking = $lot?->bookings->first();
+                                    $constructionProgress = $lot?->constructionProgressPercentage() ?? 0;
+                                    $documentStatuses = $documentStatusesForBooking($booking);
+                                    $documentStatusDescription = $documentStatuses
+                                        ->map(fn (array $category): string => $category['label'].': '.($category['has_document'] ? 'Ada berkas' : 'Kosong'))
+                                        ->implode(', ');
+                                    $documentCategoryPayload = $documentStatuses
+                                        ->map(fn (array $category): array => [
+                                            'label' => $category['label'],
+                                            'has_document' => $category['has_document'],
+                                        ])
+                                        ->all();
+                                    $visibleStatus = $visibleLotStatus($lot?->status ?? 'available');
+                                    $cardStatusLabel = strtoupper(match ($visibleStatus) {
+                                        'available' => 'KOSONG',
+                                        'blocked' => 'DIBLOKIR',
+                                        default => $status['label'],
+                                    });
+                                    $cardPalette = $cardPaletteForStatus($visibleStatus);
+                                    $cardCustomer = $booking?->customer?->name
+                                        ?: ($visibleStatus === 'available' && $lot?->land_area
+                                            ? number_format((float) $lot->land_area, 1, ',', '.').' m²'
+                                            : 'Belum ada customer');
+                                    $cardCustomerFontSize = $cardShortSide * 0.13;
+                                    $cardCustomerCharactersPerLine = max(6, (int) floor(
+                                        $cardWidth / max(0.1, $cardCustomerFontSize * 0.55 * 1.25),
+                                    ));
+                                    $cardCustomerLines = array_slice(
+                                        explode("\n", wordwrap($cardCustomer, $cardCustomerCharactersPerLine, "\n")),
+                                        0,
+                                        4,
+                                    );
+                                    $cardCustomerStart = 0.54 - (count($cardCustomerLines) - 1) * 0.045;
                                 @endphp
+                                <defs>
+                                    <clipPath id="site-plan-clip-{{ $property->id }}-{{ $area->id }}">
+                                        <polygon points="{{ $points }}"></polygon>
+                                    </clipPath>
+                                </defs>
                                 <polygon
                                     data-site-plan-lot
                                     data-area-id="{{ $area->id }}"
@@ -96,6 +206,10 @@
                                     data-lot-label="{{ $lotLabel }}"
                                     data-lot-status="{{ $status['label'] }}"
                                     data-lot-color="{{ $status['color'] }}"
+                                    data-lot-document-categories="{{ json_encode($documentCategoryPayload) }}"
+                                    data-lot-construction-progress="{{ number_format($constructionProgress, 2, '.', '') }}"
+                                    data-lot-card-width="{{ number_format($cardBounds['width'], 4, '.', '') }}"
+                                    data-lot-card-height="{{ number_format($cardBounds['height'], 4, '.', '') }}"
                                     data-lot-price="{{ $lot?->house_price }}"
                                     data-lot-notes="{{ $lot?->notes }}"
                                     data-lot-images="{{ json_encode(array_column($lot?->imageGallery() ?? [], 'url')) }}"
@@ -120,6 +234,26 @@
                                     aria-pressed="{{ (string) $selectedLotId === (string) $lot?->id && $lot ? 'true' : 'false' }}"
                                     class="cursor-pointer transition hover:fill-opacity-70 focus:outline-none"
                                 />
+                                @if($lot)
+                                    <g
+                                        clip-path="url(#site-plan-clip-{{ $property->id }}-{{ $area->id }})"
+                                        pointer-events="none"
+                                        role="group"
+                                        aria-label="Kavling {{ $lotLabel }}, {{ $status['label'] }}, progress pembangunan {{ number_format($constructionProgress, 0) }} persen{{ $booking?->customer?->name ? ', '.$booking->customer->name : '' }}, kategori berkas: {{ $documentStatusDescription }}"
+                                    >
+                                        <rect x="{{ $cardX }}" y="{{ $cardY }}" width="{{ $cardWidth }}" height="{{ $cardHeight }}" rx="{{ $cardBorderRadius }}" fill="{{ $cardPalette['background'] }}" stroke="{{ $cardPalette['border'] }}" stroke-width="{{ $cardBorderWidth }}"></rect>
+                                        <text data-site-plan-card-text="{{ $cardX + $cardWidth / 2 }}" x="{{ $cardX + $cardWidth / 2 }}" y="{{ $cardY + $cardHeight * 0.12 }}" text-anchor="middle" dominant-baseline="middle" font-size="{{ $cardShortSide * 0.14 }}" font-weight="700" fill="{{ $cardPalette['label'] }}">{{ $cardStatusLabel }}</text>
+                                        <text data-site-plan-card-text="{{ $cardX + $cardWidth / 2 }}" x="{{ $cardX + $cardWidth / 2 }}" y="{{ $cardY + $cardHeight * 0.31 }}" text-anchor="middle" dominant-baseline="middle" font-size="{{ $cardShortSide * 0.23 }}" font-weight="800" fill="#10233d">{{ $lotLabel }}</text>
+                                        <text data-site-plan-card-text="{{ $cardX + $cardWidth / 2 }}" text-anchor="middle" dominant-baseline="middle" font-size="{{ $cardCustomerFontSize }}" fill="#263b35">
+                                            @foreach($cardCustomerLines as $lineIndex => $line)
+                                                <tspan x="{{ $cardX + $cardWidth / 2 }}" y="{{ $cardY + $cardHeight * ($cardCustomerStart + $lineIndex * 0.09) }}">{{ $line }}</tspan>
+                                            @endforeach
+                                        </text>
+                                        <rect x="{{ $cardX + $cardWidth * 0.1 }}" y="{{ $cardY + $cardHeight * 0.78 }}" width="{{ $cardWidth * 0.8 }}" height="{{ $cardHeight * 0.17 }}" rx="{{ $cardHeight * 0.085 }}" fill="#e1e7e5" role="progressbar" aria-label="Progress pembangunan {{ $lotLabel }}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ round($constructionProgress) }}"></rect>
+                                        <rect x="{{ $cardX + $cardWidth * 0.1 }}" y="{{ $cardY + $cardHeight * 0.78 }}" width="{{ $cardWidth * 0.8 * min(100, max(0, $constructionProgress)) / 100 }}" height="{{ $cardHeight * 0.17 }}" rx="{{ $cardHeight * 0.085 }}" fill="#24966e"></rect>
+                                        <text data-site-plan-card-text="{{ $cardX + $cardWidth / 2 }}" x="{{ $cardX + $cardWidth / 2 }}" y="{{ $cardY + $cardHeight * 0.865 }}" text-anchor="middle" dominant-baseline="middle" font-size="{{ $cardShortSide * 0.14 }}" font-weight="800" fill="{{ $constructionProgress >= 50 ? '#ffffff' : '#205c45' }}">{{ number_format($constructionProgress, 0) }}%</text>
+                                    </g>
+                                @endif
                             @endforeach
                             @foreach($legacyMappedLots as $lot)
                                 @php
@@ -138,7 +272,57 @@
                                         fn (array $point): string => number_format($point['x'], 4, '.', '').','.number_format($point['y'], 4, '.', ''),
                                         $legacyPoints,
                                     ));
+                                    $cardBounds = [
+                                        'x' => $coordinates['x'],
+                                        'y' => $coordinates['y'],
+                                        'width' => $coordinates['width'],
+                                        'height' => $coordinates['height'],
+                                    ];
+                                    $cardX = $cardBounds['x'];
+                                    $cardY = $cardBounds['y'];
+                                    $cardWidth = $cardBounds['width'];
+                                    $cardHeight = $cardBounds['height'];
+                                    $cardShortSide = min($cardWidth, $cardHeight);
+                                    $cardBorderWidth = $cardShortSide * 0.025;
+                                    $cardBorderRadius = $cardShortSide * 0.12;
+                                    $constructionProgress = $lot->constructionProgressPercentage();
+                                    $documentStatuses = $documentStatusesForBooking($booking);
+                                    $documentStatusDescription = $documentStatuses
+                                        ->map(fn (array $category): string => $category['label'].': '.($category['has_document'] ? 'Ada berkas' : 'Kosong'))
+                                        ->implode(', ');
+                                    $documentCategoryPayload = $documentStatuses
+                                        ->map(fn (array $category): array => [
+                                            'label' => $category['label'],
+                                            'has_document' => $category['has_document'],
+                                        ])
+                                        ->all();
+                                    $visibleStatus = $visibleLotStatus($lot->status);
+                                    $cardStatusLabel = strtoupper(match ($visibleStatus) {
+                                        'available' => 'KOSONG',
+                                        'blocked' => 'DIBLOKIR',
+                                        default => $status['label'],
+                                    });
+                                    $cardPalette = $cardPaletteForStatus($visibleStatus);
+                                    $cardCustomer = $booking?->customer?->name
+                                        ?: ($visibleStatus === 'available' && $lot->land_area
+                                            ? number_format((float) $lot->land_area, 1, ',', '.').' m²'
+                                            : 'Belum ada customer');
+                                    $cardCustomerFontSize = $cardShortSide * 0.13;
+                                    $cardCustomerCharactersPerLine = max(6, (int) floor(
+                                        $cardWidth / max(0.1, $cardCustomerFontSize * 0.55 * 1.25),
+                                    ));
+                                    $cardCustomerLines = array_slice(
+                                        explode("\n", wordwrap($cardCustomer, $cardCustomerCharactersPerLine, "\n")),
+                                        0,
+                                        4,
+                                    );
+                                    $cardCustomerStart = 0.54 - (count($cardCustomerLines) - 1) * 0.045;
                                 @endphp
+                                <defs>
+                                    <clipPath id="site-plan-clip-{{ $property->id }}-legacy-{{ $lot->id }}">
+                                        <polygon points="{{ $points }}"></polygon>
+                                    </clipPath>
+                                </defs>
                                 <polygon
                                     data-site-plan-lot
                                     data-lot-id="{{ $lot->id }}"
@@ -146,6 +330,10 @@
                                     data-lot-label="{{ $label }}"
                                     data-lot-status="{{ $status['label'] }}"
                                     data-lot-color="{{ $status['color'] }}"
+                                    data-lot-document-categories="{{ json_encode($documentCategoryPayload) }}"
+                                    data-lot-construction-progress="{{ number_format($constructionProgress, 2, '.', '') }}"
+                                    data-lot-card-width="{{ number_format($cardBounds['width'], 4, '.', '') }}"
+                                    data-lot-card-height="{{ number_format($cardBounds['height'], 4, '.', '') }}"
                                     data-lot-price="{{ $lot->house_price }}"
                                     data-lot-notes="{{ $lot->notes }}"
                                     data-lot-images="{{ json_encode(array_column($lot->imageGallery(), 'url')) }}"
@@ -170,6 +358,24 @@
                                     aria-pressed="{{ (string) $selectedLotId === (string) $lot->id ? 'true' : 'false' }}"
                                     class="cursor-pointer transition hover:fill-opacity-70 focus:outline-none"
                                 />
+                                <g
+                                    clip-path="url(#site-plan-clip-{{ $property->id }}-legacy-{{ $lot->id }})"
+                                    pointer-events="none"
+                                    role="group"
+                                    aria-label="Kavling {{ $label }}, {{ $status['label'] }}, progress pembangunan {{ number_format($constructionProgress, 0) }} persen{{ $booking?->customer?->name ? ', '.$booking->customer->name : '' }}, kategori berkas: {{ $documentStatusDescription }}"
+                                >
+                                    <rect x="{{ $cardX }}" y="{{ $cardY }}" width="{{ $cardWidth }}" height="{{ $cardHeight }}" rx="{{ $cardBorderRadius }}" fill="{{ $cardPalette['background'] }}" stroke="{{ $cardPalette['border'] }}" stroke-width="{{ $cardBorderWidth }}"></rect>
+                                    <text data-site-plan-card-text="{{ $cardX + $cardWidth / 2 }}" x="{{ $cardX + $cardWidth / 2 }}" y="{{ $cardY + $cardHeight * 0.12 }}" text-anchor="middle" dominant-baseline="middle" font-size="{{ $cardShortSide * 0.14 }}" font-weight="700" fill="{{ $cardPalette['label'] }}">{{ $cardStatusLabel }}</text>
+                                    <text data-site-plan-card-text="{{ $cardX + $cardWidth / 2 }}" x="{{ $cardX + $cardWidth / 2 }}" y="{{ $cardY + $cardHeight * 0.31 }}" text-anchor="middle" dominant-baseline="middle" font-size="{{ $cardShortSide * 0.23 }}" font-weight="800" fill="#10233d">{{ $label }}</text>
+                                    <text data-site-plan-card-text="{{ $cardX + $cardWidth / 2 }}" text-anchor="middle" dominant-baseline="middle" font-size="{{ $cardCustomerFontSize }}" fill="#263b35">
+                                        @foreach($cardCustomerLines as $lineIndex => $line)
+                                            <tspan x="{{ $cardX + $cardWidth / 2 }}" y="{{ $cardY + $cardHeight * ($cardCustomerStart + $lineIndex * 0.09) }}">{{ $line }}</tspan>
+                                        @endforeach
+                                    </text>
+                                    <rect x="{{ $cardX + $cardWidth * 0.1 }}" y="{{ $cardY + $cardHeight * 0.78 }}" width="{{ $cardWidth * 0.8 }}" height="{{ $cardHeight * 0.17 }}" rx="{{ $cardHeight * 0.085 }}" fill="#e1e7e5" role="progressbar" aria-label="Progress pembangunan {{ $label }}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ round($constructionProgress) }}"></rect>
+                                    <rect x="{{ $cardX + $cardWidth * 0.1 }}" y="{{ $cardY + $cardHeight * 0.78 }}" width="{{ $cardWidth * 0.8 * min(100, max(0, $constructionProgress)) / 100 }}" height="{{ $cardHeight * 0.17 }}" rx="{{ $cardHeight * 0.085 }}" fill="#24966e"></rect>
+                                    <text data-site-plan-card-text="{{ $cardX + $cardWidth / 2 }}" x="{{ $cardX + $cardWidth / 2 }}" y="{{ $cardY + $cardHeight * 0.865 }}" text-anchor="middle" dominant-baseline="middle" font-size="{{ $cardShortSide * 0.14 }}" font-weight="800" fill="{{ $constructionProgress >= 50 ? '#ffffff' : '#205c45' }}">{{ number_format($constructionProgress, 0) }}%</text>
+                                </g>
                             @endforeach
                         </svg>
                     </div>
@@ -220,6 +426,10 @@
                         <div data-site-plan-customer-row hidden><dt class="text-xs text-slate-500">Konsumen</dt><dd data-site-plan-lot-customer class="font-medium"></dd></div>
                         <div data-site-plan-sales-row hidden><dt class="text-xs text-slate-500">Sales</dt><dd data-site-plan-lot-sales class="font-medium"></dd></div>
                     </dl>
+                    <section data-site-plan-document-section hidden class="mt-4 rounded-lg border border-slate-200 bg-slate-50 p-3">
+                        <h4 class="text-xs font-semibold uppercase tracking-wide text-slate-500">Status Berkas per Kategori</h4>
+                        <div data-site-plan-document-categories class="mt-3 space-y-2 text-sm"></div>
+                    </section>
                     <p data-site-plan-unmapped hidden class="mt-4 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">Area ini belum dihubungkan dengan record kavling.</p>
 
                     <div data-site-plan-progress-photo-section hidden class="mt-4">

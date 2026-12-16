@@ -64,10 +64,10 @@ export function detectSiteplanLots(image) {
 
     context.drawImage(image, 0, 0, width, height);
     const pixels = context.getImageData(0, 0, width, height).data;
-    const leftEdge = Math.floor(width * 0.08);
-    const rightEdge = Math.ceil(width * 0.92);
-    const topEdge = Math.floor(height * 0.1);
-    const bottomEdge = Math.ceil(height * 0.92);
+    const leftEdge = Math.floor(width * 0.01);
+    const rightEdge = Math.ceil(width * 0.99);
+    const topEdge = Math.floor(height * 0.01);
+    const bottomEdge = Math.ceil(height * 0.99);
     const rowScores = new Uint32Array(height);
     const darkPixels = new Uint8Array(width * height);
     let maximumRowScore = 0;
@@ -98,7 +98,7 @@ export function detectSiteplanLots(image) {
     const rowHeights = horizontalLines
         .slice(1)
         .map((line, index) => line - horizontalLines[index])
-        .filter((distance) => distance >= height * 0.02 && distance <= height * 0.1);
+        .filter((distance) => distance >= height * 0.02 && distance <= height * 0.2);
 
     if (rowHeights.length === 0) {
         return [];

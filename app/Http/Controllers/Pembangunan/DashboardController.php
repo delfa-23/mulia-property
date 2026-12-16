@@ -65,9 +65,10 @@ class DashboardController extends Controller
                 ->with([
                     'block',
                     'currentProgressReport',
+                    'constructionProgresses.stage',
                     'bookings' => fn ($query) => $query
                         ->whereIn('status', ['booking', 'process', 'akad', 'finish'])
-                        ->with(['customer', 'sales'])
+                        ->with(['customer', 'sales', 'pemberkasanDocuments:id,booking_id,document_type,status'])
                         ->latest('id'),
                 ])
                 ->orderBy('lot_number')
@@ -76,14 +77,6 @@ class DashboardController extends Controller
         $sitePlanAreas = $selectedProperty
             ? $selectedProperty->sitePlanAreas()
                 ->where('site_plan_path', $selectedProperty->site_plan_path)
-                ->with([
-                    'lot.block',
-                    'lot.currentProgressReport',
-                    'lot.bookings' => fn ($query) => $query
-                        ->whereIn('status', ['booking', 'process', 'akad', 'finish'])
-                        ->with(['customer', 'sales'])
-                        ->latest('id'),
-                ])
                 ->orderBy('id')
                 ->get()
             : collect();

@@ -2,10 +2,13 @@
 
 use App\Exports\SitePlanWorkbookExport;
 use App\Models\Block;
+use App\Models\Booking;
 use App\Models\ConstructionProgress;
 use App\Models\ConstructionStage;
+use App\Models\Customer;
 use App\Models\Division;
 use App\Models\Lot;
+use App\Models\PemberkasanDocument;
 use App\Models\Property;
 use App\Models\SitePlanArea;
 use App\Models\User;
@@ -607,6 +610,103 @@ it('shows a dedicated site plan selector to admin and marketing', function () {
         ->assertSee(route('marketing.bookings.create', ['property_id' => $property->id, 'lot_id' => $availableLot->id]))
         ->assertSee('data-lot-action-label="Tambah booking"', false)
         ->assertDontSee(route('marketing.bookings.create', ['property_id' => $property->id, 'lot_id' => $bookedLot->id]));
+});
+
+it('shows construction status customer and progress inside mapped siteplan lots', function () {
+    $admin = User::factory()->create(['role' => 'admin']);
+    $property = Property::create([
+        'name' => 'Perumahan Progress',
+        'site_plan_path' => 'site-plans/progress.png',
+    ]);
+    $block = Block::create(['property_id' => $property->id, 'name' => 'A']);
+    $mappedLot = Lot::create([
+        'block_id' => $block->id,
+        'lot_number' => '01',
+        'house_price' => 500000000,
+        'status' => 'booked',
+    ]);
+    $legacyLot = Lot::create([
+        'block_id' => $block->id,
+        'lot_number' => '02',
+        'house_price' => 500000000,
+        'status' => 'available',
+        'map_coordinates' => ['x' => 40, 'y' => 20, 'width' => 6, 'height' => 8],
+    ]);
+    $stage = ConstructionStage::create([
+        'property_id' => $property->id,
+        'name' => 'Struktur',
+        'order' => 1,
+        'min_progress' => 0,
+        'max_progress' => 100,
+    ]);
+    ConstructionProgress::create([
+        'lot_id' => $mappedLot->id,
+        'stage_id' => $stage->id,
+        'progress' => 60,
+        'updated_by' => $admin->id,
+    ]);
+    $customer = Customer::create(['name' => 'Putri Nabila Sikumbang']);
+    Booking::create([
+        'lot_id' => $mappedLot->id,
+        'customer_id' => $customer->id,
+        'booking_date' => '2026-12-01',
+        'status' => 'booking',
+    ]);
+    $booking = Booking::query()->where('lot_id', $mappedLot->id)->firstOrFail();
+    PemberkasanDocument::create([
+        'booking_id' => $booking->id,
+        'property_id' => $property->id,
+        'lot_id' => $mappedLot->id,
+        'customer_id' => $customer->id,
+        'document_type' => 'KTP Pemohon',
+        'document_category' => 'standard',
+        'original_name' => 'ktp-pemohon.pdf',
+        'mime_type' => 'application/pdf',
+        'file_size' => 1024,
+        'local_path' => 'pemberkasan/ktp-pemohon.pdf',
+        'status' => 'uploaded',
+        'uploaded_by' => $admin->id,
+        'uploaded_at' => now(),
+    ]);
+    $area = SitePlanArea::create([
+        'property_id' => $property->id,
+        'site_plan_path' => $property->site_plan_path,
+        'lot_id' => $mappedLot->id,
+        'polygon' => [
+            ['x' => 10, 'y' => 20],
+            ['x' => 18, 'y' => 20],
+            ['x' => 18, 'y' => 30],
+            ['x' => 10, 'y' => 30],
+        ],
+    ]);
+
+    $this->actingAs($admin)
+        ->get(route('admin.site-plans.index', ['property_id' => $property->id]))
+        ->assertSee('viewBox="0 0 100 100"', false)
+        ->assertSee('data-area-id="'.$area->id.'"', false)
+        ->assertSee('data-lot-construction-progress="60.00"', false)
+        ->assertSee('data-lot-card-width="8.0000"', false)
+        ->assertSee('aria-valuenow="60"', false)
+        ->assertSee('fill="#dcf5e6" stroke="#15803d"', false)
+        ->assertSee('BOOKING')
+        ->assertSee('KOSONG')
+        ->assertSee('data-site-plan-document-section', false)
+        ->assertSee('data-lot-document-categories=', false)
+        ->assertSee('kategori berkas: BI Checking: Ada berkas, Berkas Customer: Kosong, Berkas Properti: Kosong', false)
+        ->assertSee('Putri Nabila Sikumbang')
+        ->assertSee('data-lot-construction-progress="0.00"', false)
+        ->assertSee('Belum ada')
+        ->assertSee('customer');
+
+    $mappedLot->update(['status' => 'process']);
+
+    $this->get(route('admin.site-plans.index', ['property_id' => $property->id]))
+        ->assertSee('fill="#fff1c4" stroke="#a16207"', false);
+
+    $mappedLot->update(['status' => 'akad']);
+
+    $this->get(route('admin.site-plans.index', ['property_id' => $property->id]))
+        ->assertSee('fill="#fee2e2" stroke="#b91c1c"', false);
 });
 
 it('lets other assigned divisions view the siteplan without management controls', function () {
