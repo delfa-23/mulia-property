@@ -412,13 +412,20 @@ const initializeSitePlanViewers = () => {
 		const notesSection = viewer.querySelector('[data-site-plan-notes-section]');
 		const lotImages = viewer.querySelector('[data-site-plan-lot-images]');
 		const lotImageEmpty = viewer.querySelector('[data-site-plan-lot-image-empty]');
-		const progressPhotoSection = viewer.querySelector('[data-site-plan-progress-photo-section]');
-		const progressPhoto = viewer.querySelector('[data-site-plan-progress-photo]');
 		const lotAction = viewer.querySelector('[data-site-plan-lot-action]');
 		const lotProperty = viewer.querySelector('[data-site-plan-lot-property]');
 		const lotBlock = viewer.querySelector('[data-site-plan-lot-block]');
 		const lotCustomer = viewer.querySelector('[data-site-plan-lot-customer]');
 		const lotCustomerRow = viewer.querySelector('[data-site-plan-customer-row]');
+		const specSection = viewer.querySelector('[data-site-plan-spec-section]');
+		const landArea = viewer.querySelector('[data-site-plan-lot-land-area]');
+		const landAreaRow = viewer.querySelector('[data-site-plan-land-area-row]');
+		const buildingArea = viewer.querySelector('[data-site-plan-lot-building-area]');
+		const buildingAreaRow = viewer.querySelector('[data-site-plan-building-area-row]');
+		const bedrooms = viewer.querySelector('[data-site-plan-lot-bedrooms]');
+		const bedroomsRow = viewer.querySelector('[data-site-plan-bedrooms-row]');
+		const bathrooms = viewer.querySelector('[data-site-plan-lot-bathrooms]');
+		const bathroomsRow = viewer.querySelector('[data-site-plan-bathrooms-row]');
 		const documentCategories = viewer.querySelector('[data-site-plan-document-categories]');
 		const documentSection = viewer.querySelector('[data-site-plan-document-section]');
 		const lotSales = viewer.querySelector('[data-site-plan-lot-sales]');
@@ -497,6 +504,25 @@ const initializeSitePlanViewers = () => {
 				lotSalesRow.hidden = ! lotSales.textContent;
 			}
 
+			if (specSection) {
+				const formatArea = (value) => `${new Intl.NumberFormat('id-ID', {
+					maximumFractionDigits: 2,
+				}).format(Number(value))} m²`;
+				const specificationRows = [
+					[landArea, landAreaRow, lotButton.dataset.lotLandArea, formatArea],
+					[buildingArea, buildingAreaRow, lotButton.dataset.lotBuildingArea, formatArea],
+					[bedrooms, bedroomsRow, lotButton.dataset.lotBedrooms, (value) => `${value} kamar`],
+					[bathrooms, bathroomsRow, lotButton.dataset.lotBathrooms, (value) => `${value} kamar`],
+				];
+
+				specificationRows.forEach(([valueElement, rowElement, value, formatter]) => {
+					const hasValue = value !== undefined && value !== '';
+					valueElement.textContent = hasValue ? formatter(value) : '';
+					rowElement.hidden = ! hasValue;
+				});
+				specSection.hidden = specificationRows.every(([, , value]) => value === undefined || value === '');
+			}
+
 			if (status) {
 				status.textContent = lotButton.dataset.lotStatus ?? '';
 				status.style.backgroundColor = `${lotButton.dataset.lotColor}26`;
@@ -526,22 +552,18 @@ const initializeSitePlanViewers = () => {
 			}
 
 			if (lotImages) {
-				const imageUrls = JSON.parse(lotButton.dataset.lotImages ?? '[]');
+				const imageUrls = lotButton.dataset.lotProgressImage
+					? [lotButton.dataset.lotProgressImage]
+					: [];
 				lotImages.replaceChildren(...imageUrls.map((imageUrl) => {
 					const image = document.createElement('img');
 					image.src = imageUrl;
-					image.alt = `Foto kavling ${lotButton.dataset.lotLabel ?? ''}`;
+					image.alt = `Foto progress pembangunan kavling ${lotButton.dataset.lotLabel ?? ''}`;
 					image.className = 'aspect-4/3 w-full rounded-lg bg-slate-100 object-cover';
 					return image;
 				}));
 				lotImages.hidden = imageUrls.length === 0;
 				lotImageEmpty.hidden = imageUrls.length > 0;
-			}
-
-			if (progressPhoto && progressPhotoSection) {
-				const progressPhotoUrl = lotButton.dataset.lotProgressImage ?? '';
-				progressPhoto.src = progressPhotoUrl;
-				progressPhotoSection.hidden = ! progressPhotoUrl;
 			}
 
 			if (lotAction) {

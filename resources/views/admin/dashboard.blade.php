@@ -311,7 +311,7 @@
             <div class="space-y-1 px-6 pb-5 text-xs text-slate-500 dark:text-zinc-400">
                 <p class="font-semibold">Catatan:</p>
                 <p>1. Deviasi nilai berdasarkan progress adalah nilai berdasarkan progress dikurangi realisasi pengeluaran pembangunan unit rumah.</p>
-                <p>2. Realisasi pengeluaran pembangunan unit rumah adalah jumlah pengeluaran dari unit rumah yang sedang dikerjakan (progress lebih dari 0% dan kurang dari 100%).</p>
+                <p>2. Realisasi pengeluaran pembangunan unit rumah mengikuti nilai pengeluaran total yang ditetapkan pada dashboard pembangunan.</p>
             </div>
         </section>
 

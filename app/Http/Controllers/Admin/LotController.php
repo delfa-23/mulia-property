@@ -10,7 +10,6 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use RuntimeException;
 
@@ -201,34 +200,9 @@ class LotController extends Controller
                 'nullable',
                 'string',
             ],
-            'images' => ['nullable', 'array'],
-            'images.*' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:10240'],
-            'remove_images' => ['nullable', 'array'],
-            'remove_images.*' => ['string', 'distinct', Rule::in($lot->imagePaths())],
         ]);
 
-        $images = array_values(array_filter(
-            $validated['images'] ?? [],
-            fn (mixed $image): bool => $image instanceof UploadedFile,
-        ));
-        $removedImagePaths = $validated['remove_images'] ?? [];
-        unset($validated['images'], $validated['remove_images']);
-
-        $newImagePaths = array_map(
-            fn (UploadedFile $image): string => $this->storeLotImage($image),
-            $images,
-        );
-        $imagePaths = array_values(array_diff($lot->imagePaths(), $removedImagePaths));
-        $imagePaths = [...$imagePaths, ...$newImagePaths];
-
-        $validated['image_path'] = $imagePaths[0] ?? null;
-        $validated['image_paths'] = array_slice($imagePaths, 1);
         $lot->update($validated);
-
-        foreach ($removedImagePaths as $imagePath) {
-            Storage::disk('site-plans')->delete($imagePath);
-            Storage::disk('public')->delete($imagePath);
-        }
 
         return redirect()
             ->route('admin.properties.blocks.lots.index', [$property, $block])

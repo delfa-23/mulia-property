@@ -382,6 +382,10 @@ test('admin dashboard shows construction budget progress and facility cash summa
         'category' => 'Fasilitas',
         'amount' => 50000,
     ]);
+    DB::table('construction_dashboard_settings')
+        ->where('id', 1)
+        ->update(['manual_total_expense' => 175000]);
+
     $this->actingAs($admin)
         ->get(route('admin.dashboard', ['property_id' => $property->id]))
         ->assertViewHas('constructionFinanceSummary', [
@@ -389,8 +393,8 @@ test('admin dashboard shows construction budget progress and facility cash summa
                 [
                     'label' => 'Pembangunan Unit Rumah',
                     'budget' => 400000.0,
-                    'expense' => 100000.0,
-                    'deviation' => 300000.0,
+                    'expense' => 175000.0,
+                    'deviation' => 225000.0,
                 ],
                 [
                     'label' => 'Fasilitas Umum',
@@ -402,13 +406,13 @@ test('admin dashboard shows construction budget progress and facility cash summa
             'total' => [
                 'label' => 'Total',
                 'budget' => 650000.0,
-                'expense' => 150000.0,
-                'deviation' => 500000.0,
+                'expense' => 225000.0,
+                'deviation' => 425000.0,
             ],
             'progress' => [
                 'label' => 'Nilai Berdasarkan Progress',
                 'value' => 100000.0,
-                'deviation' => 0.0,
+                'deviation' => -75000.0,
             ],
         ])
         ->assertSee('Ringkasan Anggaran')

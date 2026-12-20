@@ -213,7 +213,7 @@ test('admin can save lot dimensions and room counts for the Mulia inventory feed
     ]);
 });
 
-test('admin can upload, add, and remove lot photos', function () {
+test('admin can upload lot photos on create but cannot manage them on edit', function () {
     Storage::fake('site-plans');
     $user = createPropertyManagementUser();
     $property = Property::create(['name' => 'Perumahan Foto Kavling']);
@@ -253,15 +253,11 @@ test('admin can upload, add, and remove lot photos', function () {
     Storage::disk('site-plans')->assertExists($firstImagePath);
     Storage::disk('site-plans')->assertExists($secondImagePath);
 
-    $this->put(route('admin.properties.blocks.lots.update', [$property, $block, $lot]), [
-        'lot_number' => '01',
-        'house_price' => 350000000,
-        'status' => 'available',
-        'remove_images' => ['lots/not-owned.jpg'],
-    ])->assertSessionHasErrors('remove_images.0');
-
-    Storage::disk('site-plans')->assertExists($firstImagePath);
-    Storage::disk('site-plans')->assertExists($secondImagePath);
+    $this->get(route('admin.properties.blocks.lots.edit', [$property, $block, $lot]))
+        ->assertDontSee('name="images[]"', false)
+        ->assertDontSee('name="remove_images[]"', false)
+        ->assertDontSee('+ Tambah foto')
+        ->assertDontSee('multipart/form-data');
 
     $this->put(route('admin.properties.blocks.lots.update', [$property, $block, $lot]), [
         'lot_number' => '01',
@@ -274,10 +270,10 @@ test('admin can upload, add, and remove lot photos', function () {
     $lot->refresh();
 
     expect($lot->imagePaths())->toHaveCount(2)
-        ->and($lot->image_path)->toBe($secondImagePath);
-    Storage::disk('site-plans')->assertMissing($firstImagePath);
+        ->and($lot->image_path)->toBe($firstImagePath)
+        ->and($lot->image_paths)->toBe([$secondImagePath]);
+    Storage::disk('site-plans')->assertExists($firstImagePath);
     Storage::disk('site-plans')->assertExists($secondImagePath);
-    Storage::disk('site-plans')->assertExists($lot->image_paths[0]);
 });
 
 test('admin saves house prices entered with Indonesian separators', function (string $housePrice) {

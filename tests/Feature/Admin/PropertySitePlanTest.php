@@ -4,6 +4,7 @@ use App\Exports\SitePlanWorkbookExport;
 use App\Models\Block;
 use App\Models\Booking;
 use App\Models\ConstructionProgress;
+use App\Models\ConstructionProgressPhoto;
 use App\Models\ConstructionStage;
 use App\Models\Customer;
 use App\Models\Division;
@@ -541,6 +542,51 @@ it('shows the selected property site plan on admin and marketing dashboards', fu
         ->assertViewHas('sitePlanLots', fn ($lots): bool => $lots->count() === 2);
 });
 
+it('shows the latest active construction progress photo in the selected lot detail', function () {
+    $admin = User::factory()->create(['role' => 'admin']);
+    $property = Property::create([
+        'name' => 'Perumahan Progress Terbaru',
+        'site_plan_path' => 'site-plans/progress.png',
+    ]);
+    $block = Block::create(['property_id' => $property->id, 'name' => 'A']);
+    $lot = Lot::create([
+        'block_id' => $block->id,
+        'lot_number' => '01',
+        'house_price' => 500000000,
+        'status' => 'available',
+        'map_coordinates' => ['x' => 10, 'y' => 15, 'width' => 5, 'height' => 8],
+    ]);
+    ConstructionProgressPhoto::create([
+        'lot_id' => $lot->id,
+        'captured_by' => $admin->id,
+        'photo_path' => 'images/construction-progress-photos/old.jpg',
+        'progress_percentage' => 10,
+        'captured_at' => '2026-01-01 10:00:00',
+    ]);
+    $latestPhoto = ConstructionProgressPhoto::create([
+        'lot_id' => $lot->id,
+        'captured_by' => $admin->id,
+        'photo_path' => 'images/construction-progress-photos/latest.jpg',
+        'progress_percentage' => 40,
+        'captured_at' => '2026-01-02 10:00:00',
+    ]);
+    ConstructionProgressPhoto::create([
+        'lot_id' => $lot->id,
+        'captured_by' => $admin->id,
+        'photo_path' => 'images/construction-progress-photos/archived.jpg',
+        'progress_percentage' => 50,
+        'captured_at' => '2026-01-03 10:00:00',
+        'archived_at' => '2026-01-03 11:00:00',
+    ]);
+
+    $this->actingAs($admin)
+        ->get(route('admin.dashboard', ['property_id' => $property->id]))
+        ->assertSee('Foto Progress Terbaru')
+        ->assertSee('data-lot-progress-image="'.asset($latestPhoto->photo_path).'"', false)
+        ->assertDontSee(asset('images/construction-progress-photos/old.jpg'), false)
+        ->assertDontSee(asset('images/construction-progress-photos/archived.jpg'), false);
+});
+
 it('shows a dedicated site plan selector to admin and marketing', function () {
     $admin = User::factory()->create(['role' => 'admin']);
     $division = Division::create([
@@ -587,7 +633,7 @@ it('shows a dedicated site plan selector to admin and marketing', function () {
         ->assertOk()
         ->assertSee('Perumahan Siteplan Pilihan')
         ->assertSee('data-site-plan-modal', false)
-        ->assertSee('data-lot-images=', false)
+        ->assertSee('data-lot-progress-image=', false)
         ->assertSee('fill="#ffffff"', false)
         ->assertSee('data-lot-status="Booking"', false)
         ->assertSee('fill="#22c55e"', false)
@@ -602,7 +648,7 @@ it('shows a dedicated site plan selector to admin and marketing', function () {
         ->assertOk()
         ->assertSee('Perumahan Siteplan Pilihan')
         ->assertSee('data-site-plan-modal', false)
-        ->assertSee('data-lot-images=', false)
+        ->assertSee('data-lot-progress-image=', false)
         ->assertSee('fill="#ffffff"', false)
         ->assertSee('data-lot-status="Booking"', false)
         ->assertSee('data-lot-status="SP3"', false)
@@ -623,6 +669,10 @@ it('shows construction status customer and progress inside mapped siteplan lots'
         'block_id' => $block->id,
         'lot_number' => '01',
         'house_price' => 500000000,
+        'land_area' => 80,
+        'building_area' => 50.25,
+        'bedrooms' => 3,
+        'bathrooms' => 2,
         'status' => 'booked',
     ]);
     $legacyLot = Lot::create([
@@ -685,6 +735,15 @@ it('shows construction status customer and progress inside mapped siteplan lots'
         ->assertSee('viewBox="0 0 100 100"', false)
         ->assertSee('data-area-id="'.$area->id.'"', false)
         ->assertSee('data-lot-construction-progress="60.00"', false)
+        ->assertSee('data-lot-land-area="80.00"', false)
+        ->assertSee('data-lot-building-area="50.25"', false)
+        ->assertSee('data-lot-bedrooms="3"', false)
+        ->assertSee('data-lot-bathrooms="2"', false)
+        ->assertSee('data-site-plan-spec-section', false)
+        ->assertSee('Luas Tanah')
+        ->assertSee('Luas Bangunan')
+        ->assertSee('Kamar Tidur')
+        ->assertSee('Kamar Mandi')
         ->assertSee('data-lot-card-width="8.0000"', false)
         ->assertSee('aria-valuenow="60"', false)
         ->assertSee('fill="#dcf5e6" stroke="#15803d"', false)

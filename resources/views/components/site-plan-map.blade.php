@@ -211,9 +211,12 @@
                                     data-lot-card-width="{{ number_format($cardBounds['width'], 4, '.', '') }}"
                                     data-lot-card-height="{{ number_format($cardBounds['height'], 4, '.', '') }}"
                                     data-lot-price="{{ $lot?->house_price }}"
+                                    data-lot-land-area="{{ $lot?->land_area }}"
+                                    data-lot-building-area="{{ $lot?->building_area }}"
+                                    data-lot-bedrooms="{{ $lot?->bedrooms }}"
+                                    data-lot-bathrooms="{{ $lot?->bathrooms }}"
                                     data-lot-notes="{{ $lot?->notes }}"
-                                    data-lot-images="{{ json_encode(array_column($lot?->imageGallery() ?? [], 'url')) }}"
-                                    data-lot-progress-image="{{ $lot?->currentProgressReport?->photoUrl() ?? '' }}"
+                                    data-lot-progress-image="{{ $lot?->constructionProgressPhotos->first()?->photoUrl($property, $lot->block, $lot) ?? '' }}"
                                     data-lot-property="{{ $property->name }}"
                                     data-lot-block="{{ $lot?->block->name }}"
                                     data-lot-number="{{ $lot?->lot_number }}"
@@ -335,9 +338,12 @@
                                     data-lot-card-width="{{ number_format($cardBounds['width'], 4, '.', '') }}"
                                     data-lot-card-height="{{ number_format($cardBounds['height'], 4, '.', '') }}"
                                     data-lot-price="{{ $lot->house_price }}"
+                                    data-lot-land-area="{{ $lot->land_area }}"
+                                    data-lot-building-area="{{ $lot->building_area }}"
+                                    data-lot-bedrooms="{{ $lot->bedrooms }}"
+                                    data-lot-bathrooms="{{ $lot->bathrooms }}"
                                     data-lot-notes="{{ $lot->notes }}"
-                                    data-lot-images="{{ json_encode(array_column($lot->imageGallery(), 'url')) }}"
-                                    data-lot-progress-image="{{ $lot->currentProgressReport?->photoUrl() ?? '' }}"
+                                    data-lot-progress-image="{{ $lot->constructionProgressPhotos->first()?->photoUrl($property, $lot->block, $lot) ?? '' }}"
                                     data-lot-property="{{ $property->name }}"
                                     data-lot-block="{{ $lot->block->name }}"
                                     data-lot-number="{{ $lot->lot_number }}"
@@ -426,22 +432,23 @@
                         <div data-site-plan-customer-row hidden><dt class="text-xs text-slate-500">Konsumen</dt><dd data-site-plan-lot-customer class="font-medium"></dd></div>
                         <div data-site-plan-sales-row hidden><dt class="text-xs text-slate-500">Sales</dt><dd data-site-plan-lot-sales class="font-medium"></dd></div>
                     </dl>
+                    <dl data-site-plan-spec-section hidden class="mt-4 grid grid-cols-2 gap-3 rounded-lg bg-slate-50 p-3 text-sm">
+                        <div data-site-plan-land-area-row hidden><dt class="text-xs text-slate-500">Luas Tanah</dt><dd data-site-plan-lot-land-area class="font-medium"></dd></div>
+                        <div data-site-plan-building-area-row hidden><dt class="text-xs text-slate-500">Luas Bangunan</dt><dd data-site-plan-lot-building-area class="font-medium"></dd></div>
+                        <div data-site-plan-bedrooms-row hidden><dt class="text-xs text-slate-500">Kamar Tidur</dt><dd data-site-plan-lot-bedrooms class="font-medium"></dd></div>
+                        <div data-site-plan-bathrooms-row hidden><dt class="text-xs text-slate-500">Kamar Mandi</dt><dd data-site-plan-lot-bathrooms class="font-medium"></dd></div>
+                    </dl>
                     <section data-site-plan-document-section hidden class="mt-4 rounded-lg border border-slate-200 bg-slate-50 p-3">
                         <h4 class="text-xs font-semibold uppercase tracking-wide text-slate-500">Status Berkas per Kategori</h4>
                         <div data-site-plan-document-categories class="mt-3 space-y-2 text-sm"></div>
                     </section>
                     <p data-site-plan-unmapped hidden class="mt-4 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">Area ini belum dihubungkan dengan record kavling.</p>
 
-                    <div data-site-plan-progress-photo-section hidden class="mt-4">
-                        <p class="mb-1 text-xs font-semibold uppercase tracking-wide text-slate-500">Foto Progress Terbaru</p>
-                        <img data-site-plan-progress-photo alt="Foto progress pembangunan kavling" class="max-h-72 w-full rounded-lg bg-slate-100 object-contain">
-                    </div>
-
                     <div class="mt-4 grid grid-cols-2 gap-3">
                         <div>
-                            <p class="mb-1 text-xs font-semibold uppercase tracking-wide text-slate-500">Foto Kavling</p>
+                            <p class="mb-1 text-xs font-semibold uppercase tracking-wide text-slate-500">Foto Progress Terbaru</p>
                             <div data-site-plan-lot-images hidden class="grid grid-cols-2 gap-2"></div>
-                            <p data-site-plan-lot-image-empty class="flex aspect-4/3 items-center justify-center rounded-lg bg-slate-100 px-2 text-center text-xs text-slate-500">Foto belum tersedia</p>
+                            <p data-site-plan-lot-image-empty class="flex aspect-4/3 items-center justify-center rounded-lg bg-slate-100 px-2 text-center text-xs text-slate-500">Foto progress belum tersedia</p>
                         </div>
                         <div>
                             <p class="mb-1 text-xs font-semibold uppercase tracking-wide text-slate-500">Denah Perumahan</p>

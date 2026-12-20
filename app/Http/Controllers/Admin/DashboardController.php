@@ -16,6 +16,7 @@ use App\Models\ProgressReport;
 use App\Models\Property;
 use App\Models\WeeklyReport;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 class DashboardController extends Controller
@@ -64,7 +65,9 @@ class DashboardController extends Controller
             ? Lot::query()
                 ->with([
                     'block',
-                    'currentProgressReport',
+                    'constructionProgressPhotos' => fn ($query) => $query
+                        ->whereNull('archived_at')
+                        ->latest('captured_at'),
                     'constructionProgresses.stage',
                     'bookings' => fn ($query) => $query
                         ->whereIn('status', ['booking', 'process', 'akad', 'finish'])
@@ -212,18 +215,9 @@ class DashboardController extends Controller
                 'budgets' => fn ($query) => $query->where('purpose', 'pembangunan'),
             ])
             ->get();
-        $activeConstructionLotIds = $constructionLots
-            ->filter(function (Lot $lot): bool {
-                $progress = $lot->constructionProgressPercentage();
-
-                return $progress > 0 && $progress < 100;
-            })
-            ->pluck('id');
-        $constructionExpense = (float) (clone $expenseStats)
-            ->where('division', 'pembangunan')
-            ->whereNull('facility_id')
-            ->whereIn('lot_id', $activeConstructionLotIds)
-            ->sum('amount');
+        $constructionExpense = (float) DB::table('construction_dashboard_settings')
+            ->where('id', 1)
+            ->value('manual_total_expense');
         $constructionProgressValue = $constructionLots
             ->sum(fn (Lot $lot): float => $lot->constructionProgressValue());
 

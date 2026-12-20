@@ -64,7 +64,9 @@ class DashboardController extends Controller
             ? $selectedProperty->lots()
                 ->with([
                     'block',
-                    'currentProgressReport',
+                    'constructionProgressPhotos' => fn ($query) => $query
+                        ->whereNull('archived_at')
+                        ->latest('captured_at'),
                     'constructionProgresses.stage',
                     'bookings' => fn ($query) => $query
                         ->whereIn('status', ['booking', 'process', 'akad', 'finish'])
