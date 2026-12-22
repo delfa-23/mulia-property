@@ -178,7 +178,7 @@
 						@php($barWidth = $workflow['value'] > 0 ? max(5, ($workflow['value'] / $workflowChartMax) * 100) : 0)
 						<div>
 							<div class="mb-1 flex justify-between gap-3 text-xs"><span class="min-w-0 truncate font-semibold text-slate-600">{{ $workflow['label'] }}</span><span class="shrink-0 font-bold text-[#10233D]">{{ $workflow['value'] }}</span></div>
-							<div class="h-2 overflow-hidden rounded-full bg-slate-100"><div class="h-full rounded-full" style="width: {{ $barWidth }}%; background-color: {{ $workflow['color'] }}"></div></div>
+							<div class="h-2 overflow-hidden rounded-full bg-slate-500/20 dark:bg-slate-400/20"><div class="h-full rounded-full" style="width: {{ $barWidth }}%; background-color: {{ $workflow['color'] }}"></div></div>
 						</div>
 					@endforeach
 				</div>

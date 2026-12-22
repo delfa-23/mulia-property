@@ -174,30 +174,6 @@
                     >{{ old('description', $property->description) }}</textarea>
                 </div>
 
-                <div id="site-plan-upload">
-                    <label for="site_plan" class="mb-2 block text-sm font-medium text-gray-700">
-                        Gambar Denah Perumahan
-                    </label>
-                    @if($property->site_plan_path)
-                        <img
-                            src="{{ $property->sitePlanUrl() }}"
-                            alt="Denah {{ $property->name }}"
-                            class="mb-3 max-h-64 rounded-lg border border-gray-200 object-contain"
-                        >
-                    @endif
-                    <input
-                        type="file"
-                        id="site_plan"
-                        name="site_plan"
-                        accept="image/jpeg,image/png,image/webp"
-                        class="block w-full rounded-lg border border-gray-300 px-4 py-2.5 text-sm"
-                    >
-                    <p class="mt-1 text-xs text-gray-500">Pilih gambar baru untuk mengganti denah saat ini. JPG, PNG, atau WebP; maksimal 10 MB.</p>
-                    @error('site_plan')
-                        <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
-                    @enderror
-                </div>
-
                 {{-- Buttons --}}
                 <div class="flex items-center justify-end gap-3 border-t border-gray-200 pt-5">
 

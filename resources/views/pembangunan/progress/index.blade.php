@@ -195,7 +195,7 @@
 
                                     <div class="flex items-center gap-3">
 
-                                        <div class="h-2 w-24 overflow-hidden rounded-full bg-gray-200 dark:bg-zinc-700">
+                                        <div class="h-2 w-24 overflow-hidden rounded-full bg-slate-500/20 dark:bg-slate-400/20">
                                             <div
                                                 class="h-full rounded-full bg-blue-600"
                                                 style="width: {{ min(100, max(0, $progressFisik)) }}%"

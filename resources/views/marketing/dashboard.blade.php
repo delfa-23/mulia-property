@@ -198,7 +198,7 @@
                                 <span class="font-semibold text-slate-600">{{ $status['label'] }}</span>
                                 <span class="font-bold text-[#10233D]">{{ $status['value'] }}</span>
                             </div>
-                            <div class="h-2 overflow-hidden rounded-full bg-slate-100">
+                            <div class="h-2 overflow-hidden rounded-full bg-slate-500/20 dark:bg-slate-400/20">
                                 <div class="h-full rounded-full" style="width: {{ $statusPercent }}%; background-color: {{ $status['color'] }}"></div>
                             </div>
                         </div>
@@ -225,7 +225,7 @@
                                 <span class="truncate font-semibold text-[#10233D]">{{ $sales['name'] }}</span>
                                 <span class="shrink-0 font-bold text-[#10233D]">{{ $sales['bookings'] }} booking</span>
                             </div>
-                            <div class="h-2 overflow-hidden rounded-full bg-slate-100">
+                            <div class="h-2 overflow-hidden rounded-full bg-slate-500/20 dark:bg-slate-400/20">
                                 <div class="h-full rounded-full bg-[#EB5120]" style="width: {{ $salesBarWidth }}%"></div>
                             </div>
                         </div>

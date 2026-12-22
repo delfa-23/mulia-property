@@ -197,6 +197,8 @@ Route::middleware(['auth', 'verified', 'role:admin'])
             ->name('properties.site-plan-areas.destroy');
         Route::put('/properties/{property}/lots/{lot}/map-coordinates', [SitePlanCoordinatesController::class, 'update'])
             ->name('properties.lots.map-coordinates.update');
+        Route::put('/properties/{property}/ignored-detection-candidates', [SitePlanCoordinatesController::class, 'updateIgnoredCandidates'])
+            ->name('properties.ignored-detection-candidates.update');
 
         Route::resource(
             'properties.blocks',

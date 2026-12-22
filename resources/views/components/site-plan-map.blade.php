@@ -73,6 +73,23 @@
             ])
             ->values();
     };
+    $paymentSummaryService = app(\App\Services\BookingPaymentSummaryService::class);
+    $paymentDataForBooking = function ($booking, $lot) use ($paymentSummaryService, $property): ?array {
+        if (! $booking) {
+            return null;
+        }
+
+        $booking->setRelation('lot', $lot);
+        $lot->block->setRelation('property', $property);
+        $summary = $paymentSummaryService->summarize($booking);
+        $paid = (float) $summary['total_paid_price'];
+        $housePrice = (float) $summary['house_price'];
+
+        return [
+            'paid' => $paid,
+            'unpaid' => max(0, $housePrice - $paid),
+        ];
+    };
 @endphp
 
 <section id="site-plan" class="space-y-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
@@ -160,6 +177,7 @@
                                     $cardBorderWidth = $cardShortSide * 0.025;
                                     $cardBorderRadius = $cardShortSide * 0.12;
                                     $booking = $lot?->bookings->first();
+                                    $paymentData = $paymentDataForBooking($booking, $lot);
                                     $constructionProgress = $lot?->constructionProgressPercentage() ?? 0;
                                     $documentStatuses = $documentStatusesForBooking($booking);
                                     $documentStatusDescription = $documentStatuses
@@ -223,6 +241,8 @@
                                     data-lot-customer="{{ $booking?->customer?->name }}"
                                     data-lot-sales="{{ $booking?->sales?->name }}"
                                     data-lot-booking-status="{{ $booking?->status }}"
+                                    data-lot-paid="{{ $paymentData ? number_format($paymentData['paid'], 2, '.', '') : '' }}"
+                                    data-lot-unpaid="{{ $paymentData ? number_format($paymentData['unpaid'], 2, '.', '') : '' }}"
                                     data-lot-action-url="{{ $managementRole === 'admin' && $lot ? route('admin.properties.blocks.lots.edit', [$property, $lot->block, $lot]) : '' }}"
                                     data-lot-action-label="{{ $managementRole === 'admin' ? 'Edit kavling' : '' }}"
                                     points="{{ $points }}"
@@ -252,7 +272,7 @@
                                                 <tspan x="{{ $cardX + $cardWidth / 2 }}" y="{{ $cardY + $cardHeight * ($cardCustomerStart + $lineIndex * 0.09) }}">{{ $line }}</tspan>
                                             @endforeach
                                         </text>
-                                        <rect x="{{ $cardX + $cardWidth * 0.1 }}" y="{{ $cardY + $cardHeight * 0.78 }}" width="{{ $cardWidth * 0.8 }}" height="{{ $cardHeight * 0.17 }}" rx="{{ $cardHeight * 0.085 }}" fill="#e1e7e5" role="progressbar" aria-label="Progress pembangunan {{ $lotLabel }}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ round($constructionProgress) }}"></rect>
+                                        <rect x="{{ $cardX + $cardWidth * 0.1 }}" y="{{ $cardY + $cardHeight * 0.78 }}" width="{{ $cardWidth * 0.8 }}" height="{{ $cardHeight * 0.17 }}" rx="{{ $cardHeight * 0.085 }}" fill="#64748b" fill-opacity="0.20" role="progressbar" aria-label="Progress pembangunan {{ $lotLabel }}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ round($constructionProgress) }}"></rect>
                                         <rect x="{{ $cardX + $cardWidth * 0.1 }}" y="{{ $cardY + $cardHeight * 0.78 }}" width="{{ $cardWidth * 0.8 * min(100, max(0, $constructionProgress)) / 100 }}" height="{{ $cardHeight * 0.17 }}" rx="{{ $cardHeight * 0.085 }}" fill="#24966e"></rect>
                                         <text data-site-plan-card-text="{{ $cardX + $cardWidth / 2 }}" x="{{ $cardX + $cardWidth / 2 }}" y="{{ $cardY + $cardHeight * 0.865 }}" text-anchor="middle" dominant-baseline="middle" font-size="{{ $cardShortSide * 0.14 }}" font-weight="800" fill="{{ $constructionProgress >= 50 ? '#ffffff' : '#205c45' }}">{{ number_format($constructionProgress, 0) }}%</text>
                                     </g>
@@ -264,6 +284,7 @@
                                     $status = $lotStatuses[$visibleLotStatus($lot->status)] ?? ['label' => ucfirst($lot->status), 'color' => '#64748b', 'fill' => '#94a3b8'];
                                     $label = $lot->block->name.'/'.$lot->lot_number;
                                     $booking = $lot->bookings->first();
+                                    $paymentData = $paymentDataForBooking($booking, $lot);
                                     $editableBooking = $booking && $booking->status !== 'finish' ? $booking : null;
                                     $legacyPoints = [
                                         ['x' => $coordinates['x'], 'y' => $coordinates['y']],
@@ -350,6 +371,8 @@
                                     data-lot-customer="{{ $booking?->customer?->name }}"
                                     data-lot-sales="{{ $booking?->sales?->name }}"
                                     data-lot-booking-status="{{ $booking?->status }}"
+                                    data-lot-paid="{{ $paymentData ? number_format($paymentData['paid'], 2, '.', '') : '' }}"
+                                    data-lot-unpaid="{{ $paymentData ? number_format($paymentData['unpaid'], 2, '.', '') : '' }}"
                                     data-lot-action-url="{{ $managementRole === 'admin' ? route('admin.properties.blocks.lots.edit', [$property, $lot->block, $lot]) : '' }}"
                                     data-lot-action-label="{{ $managementRole === 'admin' ? 'Edit kavling' : '' }}"
                                     points="{{ $points }}"
@@ -378,7 +401,7 @@
                                             <tspan x="{{ $cardX + $cardWidth / 2 }}" y="{{ $cardY + $cardHeight * ($cardCustomerStart + $lineIndex * 0.09) }}">{{ $line }}</tspan>
                                         @endforeach
                                     </text>
-                                    <rect x="{{ $cardX + $cardWidth * 0.1 }}" y="{{ $cardY + $cardHeight * 0.78 }}" width="{{ $cardWidth * 0.8 }}" height="{{ $cardHeight * 0.17 }}" rx="{{ $cardHeight * 0.085 }}" fill="#e1e7e5" role="progressbar" aria-label="Progress pembangunan {{ $label }}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ round($constructionProgress) }}"></rect>
+                                    <rect x="{{ $cardX + $cardWidth * 0.1 }}" y="{{ $cardY + $cardHeight * 0.78 }}" width="{{ $cardWidth * 0.8 }}" height="{{ $cardHeight * 0.17 }}" rx="{{ $cardHeight * 0.085 }}" fill="#64748b" fill-opacity="0.20" role="progressbar" aria-label="Progress pembangunan {{ $label }}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ round($constructionProgress) }}"></rect>
                                     <rect x="{{ $cardX + $cardWidth * 0.1 }}" y="{{ $cardY + $cardHeight * 0.78 }}" width="{{ $cardWidth * 0.8 * min(100, max(0, $constructionProgress)) / 100 }}" height="{{ $cardHeight * 0.17 }}" rx="{{ $cardHeight * 0.085 }}" fill="#24966e"></rect>
                                     <text data-site-plan-card-text="{{ $cardX + $cardWidth / 2 }}" x="{{ $cardX + $cardWidth / 2 }}" y="{{ $cardY + $cardHeight * 0.865 }}" text-anchor="middle" dominant-baseline="middle" font-size="{{ $cardShortSide * 0.14 }}" font-weight="800" fill="{{ $constructionProgress >= 50 ? '#ffffff' : '#205c45' }}">{{ number_format($constructionProgress, 0) }}%</text>
                                 </g>
@@ -461,6 +484,20 @@
                         <p data-site-plan-lot-price class="mt-1 text-lg font-bold text-[#10233D]"></p>
                     </div>
 
+                    <section data-site-plan-payment-section hidden class="mt-4 rounded-lg border border-slate-200 bg-slate-50 p-3">
+                        <h4 class="text-xs font-semibold uppercase tracking-wide text-slate-500">Ringkasan Pembayaran</h4>
+                        <div class="mt-3 grid grid-cols-2 gap-3">
+                            <div>
+                                <p class="text-xs text-slate-500">Sudah Dibayar</p>
+                                <p data-site-plan-lot-paid class="mt-1 font-bold text-emerald-700"></p>
+                            </div>
+                            <div>
+                                <p class="text-xs text-slate-500">Belum Dibayar</p>
+                                <p data-site-plan-lot-unpaid class="mt-1 font-bold text-amber-700"></p>
+                            </div>
+                        </div>
+                    </section>
+
                     <div data-site-plan-notes-section class="mt-4" hidden>
                         <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Catatan</p>
                         <p data-site-plan-lot-notes class="mt-1 whitespace-pre-line text-sm leading-6 text-slate-700"></p>
@@ -470,6 +507,12 @@
                 @if($detailMode === 'modal')
                     </dialog>
                 @endif
+                <dialog data-site-plan-image-modal aria-label="Foto progress pembangunan kavling" class="fixed inset-0 m-auto max-h-[92dvh] max-w-[92vw] overflow-hidden rounded-xl border-0 bg-transparent p-0 shadow-2xl backdrop:bg-slate-950/80">
+                    <div class="relative flex max-h-[92dvh] items-center justify-center">
+                        <button type="button" data-site-plan-image-modal-close class="absolute right-3 top-3 z-10 rounded-full bg-slate-950/75 px-3 py-2 text-sm font-semibold text-white hover:bg-slate-950" aria-label="Tutup foto">Tutup</button>
+                        <img data-site-plan-enlarged-image alt="Foto progress pembangunan kavling" class="max-h-[92dvh] max-w-[92vw] rounded-xl object-contain">
+                    </div>
+                </dialog>
 
                 <p class="text-xs text-slate-400">
                     {{ $mappedLotCount }} dari {{ $lots->count() }} kavling sudah ditandai.

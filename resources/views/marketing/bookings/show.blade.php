@@ -170,7 +170,7 @@
                     <span>Pembayaran booking terbayar dari harga kavling ({{ number_format($paymentSummary['booking_paid_percentage'], 2) }}%)</span>
                     <span>Rp {{ number_format($paymentSummary['total_paid_price'], 0, ',', '.') }}</span>
                 </div>
-                <div class="mt-2 h-2 overflow-hidden rounded-full bg-zinc-200">
+                <div class="mt-2 h-2 overflow-hidden rounded-full bg-slate-500/20 dark:bg-slate-400/20">
                     <div class="h-full rounded-full bg-green-600" style="width: {{ $paymentSummary['paid_percentage'] }}%"></div>
                 </div>
             </div>
@@ -189,7 +189,7 @@
                             <div class="flex justify-between gap-2"><dt class="text-zinc-500">Terbayar</dt><dd>Rp {{ number_format($stage['paid'], 0, ',', '.') }}</dd></div>
                             <div class="flex justify-between gap-2 font-medium"><dt>Sisa</dt><dd>Rp {{ number_format($stage['remaining'], 0, ',', '.') }}</dd></div>
                         </dl>
-                        <div class="mt-3 h-1.5 overflow-hidden rounded-full bg-zinc-200">
+                        <div class="mt-3 h-1.5 overflow-hidden rounded-full bg-slate-500/20 dark:bg-slate-400/20">
                             <div class="h-full rounded-full bg-blue-600" style="width: {{ $stage['paid_percentage'] }}%"></div>
                         </div>
                     </article>

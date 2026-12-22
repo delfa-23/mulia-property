@@ -3,6 +3,7 @@
 use App\Models\BankProcess;
 use App\Models\Block;
 use App\Models\Booking;
+use App\Models\BookingPayment;
 use App\Models\Budget;
 use App\Models\CommonFacility;
 use App\Models\ConstructionProgress;
@@ -1189,6 +1190,57 @@ test('construction finance and document dashboards show a read only site plan', 
                 ->assertDontSee(route('admin.properties.blocks.lots.edit', [$property, $block, $lot]), false);
         }
     }
+});
+
+test('booked site plan detail shows paid and unpaid amounts', function () {
+    $property = Property::create([
+        'name' => 'Perumahan Pembayaran',
+        'site_plan_path' => 'site-plans/payment.png',
+    ]);
+    $block = Block::create(['property_id' => $property->id, 'name' => 'A']);
+    $lot = Lot::create([
+        'block_id' => $block->id,
+        'lot_number' => '01',
+        'house_price' => 500000000,
+        'status' => 'booked',
+        'map_coordinates' => ['x' => 10, 'y' => 15, 'width' => 5, 'height' => 8],
+    ]);
+    $booking = Booking::create([
+        'lot_id' => $lot->id,
+        'customer_id' => Customer::create(['name' => 'Pembeli Pembayaran'])->id,
+        'booking_date' => '2026-12-22',
+        'payment_category' => 'cash',
+        'house_price_snapshot' => 500000000,
+        'status' => 'booking',
+    ]);
+    BookingPayment::create([
+        'booking_id' => $booking->id,
+        'stage' => 'dp',
+        'amount' => 125000000,
+        'paid_at' => '2026-12-22',
+        'approval_status' => 'approved',
+    ]);
+
+    $sitePlanLot = Lot::with([
+        'block',
+        'constructionProgressPhotos',
+        'constructionProgresses.stage',
+        'bookings' => fn ($query) => $query
+            ->with(['customer', 'sales', 'pemberkasanDocuments', 'payments', 'paymentOrders'])
+            ->latest('id'),
+    ])
+        ->findOrFail($lot->id);
+
+    $html = view('components.site-plan-map', [
+        'property' => $property,
+        'lots' => collect([$sitePlanLot]),
+        'areas' => collect(),
+        'dashboardUrl' => '/dashboard',
+    ])->render();
+
+    expect($html)
+        ->toContain('data-lot-paid="125000000.00"')
+        ->toContain('data-lot-unpaid="375000000.00"');
 });
 
 test('marketing dashboard filters property data and shows block with lot number', function () {

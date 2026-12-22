@@ -17,12 +17,14 @@ class Property extends Model
         'description',
         'site_plan_path',
         'site_plan_images',
+        'ignored_detection_boxes',
     ];
 
     protected function casts(): array
     {
         return [
             'site_plan_images' => 'array',
+            'ignored_detection_boxes' => 'array',
         ];
     }
 

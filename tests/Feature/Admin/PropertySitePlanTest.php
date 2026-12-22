@@ -460,6 +460,40 @@ it('rejects map coordinates extending beyond the site plan', function () {
     expect($lot->fresh()->map_coordinates)->toBeNull();
 });
 
+it('saves ignored detection boxes for a selected site plan', function () {
+    $admin = User::factory()->create(['role' => 'admin']);
+    $property = Property::create([
+        'name' => 'Perumahan Kotak Dihapus',
+        'site_plan_path' => 'site-plans/ignored.png',
+    ]);
+
+    $this->actingAs($admin)
+        ->put(route('admin.properties.ignored-detection-candidates.update', $property), [
+            'site_plan_image_key' => 'site-plans/ignored.png',
+            'ignored_candidates' => json_encode([
+                ['x' => 10, 'y' => 20, 'width' => 5, 'height' => 6],
+            ]),
+        ])
+        ->assertOk()
+        ->assertJsonPath('ignored_candidates.0.x', fn (int|float $x): bool => (float) $x === 10.0);
+
+    expect($property->fresh()->ignored_detection_boxes)->toBe([
+        'site-plans/ignored.png' => [
+            ['x' => 10, 'y' => 20, 'width' => 5, 'height' => 6],
+        ],
+    ]);
+
+    $this->actingAs($admin)
+        ->get(route('admin.properties.edit', [
+            'property' => $property,
+            'site_plan_image' => 'site-plans/ignored.png',
+        ]))
+        ->assertOk()
+        ->assertViewHas('ignoredDetectionBoxes', [
+            ['x' => 10, 'y' => 20, 'width' => 5, 'height' => 6],
+        ]);
+});
+
 it('does not allow a lot from another property to be mapped', function () {
     $admin = User::factory()->create(['role' => 'admin']);
     $property = Property::create(['name' => 'Perumahan A']);
@@ -740,6 +774,9 @@ it('shows construction status customer and progress inside mapped siteplan lots'
         ->assertSee('data-lot-bedrooms="3"', false)
         ->assertSee('data-lot-bathrooms="2"', false)
         ->assertSee('data-site-plan-spec-section', false)
+        ->assertSee('data-site-plan-image-modal', false)
+        ->assertSee('data-site-plan-image-modal-close', false)
+        ->assertSee('data-site-plan-enlarged-image', false)
         ->assertSee('Luas Tanah')
         ->assertSee('Luas Bangunan')
         ->assertSee('Kamar Tidur')

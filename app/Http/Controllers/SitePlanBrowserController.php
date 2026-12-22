@@ -37,7 +37,13 @@ class SitePlanBrowserController extends Controller
                     'constructionProgresses.stage',
                     'bookings' => fn ($query) => $query
                         ->whereIn('status', ['booking', 'process', 'akad', 'finish'])
-                        ->with(['customer', 'sales', 'pemberkasanDocuments:id,booking_id,document_type,status'])
+                        ->with([
+                            'customer',
+                            'sales',
+                            'pemberkasanDocuments:id,booking_id,document_type,status',
+                            'payments',
+                            'paymentOrders',
+                        ])
                         ->latest('id'),
                 ])
                 ->orderBy('lot_number')

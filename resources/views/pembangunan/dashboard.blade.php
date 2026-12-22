@@ -179,7 +179,7 @@
                                         <span class="truncate font-semibold text-slate-700 dark:text-zinc-300">{{ $stage['name'] }}</span>
                                         <span class="shrink-0 font-bold text-slate-950 dark:text-white">{{ number_format($stage['progress'], 1) }}%</span>
                                     </div>
-                                    <div class="h-2 overflow-hidden rounded-full bg-slate-100 dark:bg-zinc-800">
+                                    <div class="h-2 overflow-hidden rounded-full bg-slate-500/20 dark:bg-slate-400/20">
                                         <div class="h-full rounded-full bg-orange-600" style="width: {{ min(100, max(0, $stage['progress'])) }}%"></div>
                                     </div>
                                 </div>
@@ -205,7 +205,7 @@
                                         <span class="min-w-0 truncate font-semibold text-slate-950 dark:text-white">{{ $facility['name'] }}<span class="ml-1 font-normal text-slate-950 dark:text-white">{{ $facility['property'] }}</span></span>
                                         <span class="shrink-0 font-bold text-slate-950 dark:text-white">{{ number_format($facility['progress'], 1) }}%</span>
                                     </div>
-                                    <div class="h-2 overflow-hidden rounded-full bg-slate-100 dark:bg-zinc-800">
+                                    <div class="h-2 overflow-hidden rounded-full bg-slate-500/20 dark:bg-slate-400/20">
                                         <div class="h-full rounded-full bg-blue-700" style="width: {{ min(100, max(0, $facility['progress'])) }}%"></div>
                                     </div>
                                 </div>

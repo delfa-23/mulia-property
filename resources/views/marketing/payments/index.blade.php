@@ -274,7 +274,7 @@
                                         <p class="mt-1 text-lg font-bold text-rose-700">Rp {{ number_format((float) $bookingBalanceRemaining, 0, ',', '.') }}</p>
                                     </div>
                                 </div>
-                                <div class="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-200">
+                                <div class="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-500/20 dark:bg-slate-400/20">
                                     <div class="h-full rounded-full bg-emerald-500" style="width: {{ $paidPercentage }}%"></div>
                                 </div>
                                 <p class="mt-1 text-[10px] text-slate-500">{{ number_format($paidPercentage, 0) }}% terbayar dari harga rumah</p>

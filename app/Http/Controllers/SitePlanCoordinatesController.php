@@ -11,6 +11,51 @@ use Illuminate\Validation\Rule;
 
 class SitePlanCoordinatesController extends Controller
 {
+    public function updateIgnoredCandidates(Request $request, Property $property): JsonResponse
+    {
+        $sitePlanPaths = $property->sitePlanPaths();
+        $ignoredCandidatesInput = $request->input('ignored_candidates');
+        if (is_string($ignoredCandidatesInput)) {
+            $request->merge([
+                'ignored_candidates' => json_decode($ignoredCandidatesInput, true),
+            ]);
+        }
+
+        $validated = $request->validate([
+            'site_plan_image_key' => ['required', 'string', Rule::in($sitePlanPaths)],
+            'ignored_candidates' => ['required', 'array'],
+            'ignored_candidates.*.x' => ['required', 'numeric', 'between:0,100'],
+            'ignored_candidates.*.y' => ['required', 'numeric', 'between:0,100'],
+            'ignored_candidates.*.width' => ['required', 'numeric', 'gt:0', 'lte:100'],
+            'ignored_candidates.*.height' => ['required', 'numeric', 'gt:0', 'lte:100'],
+        ]);
+
+        $ignoredCandidates = collect($validated['ignored_candidates'])
+            ->map(static fn (array $candidate): array => [
+                'x' => (float) $candidate['x'],
+                'y' => (float) $candidate['y'],
+                'width' => (float) $candidate['width'],
+                'height' => (float) $candidate['height'],
+            ])
+            ->unique(fn (array $candidate): string => implode(':', [
+                number_format($candidate['x'], 2, '.', ''),
+                number_format($candidate['y'], 2, '.', ''),
+                number_format($candidate['width'], 2, '.', ''),
+                number_format($candidate['height'], 2, '.', ''),
+            ]))
+            ->values()
+            ->all();
+
+        $ignoredDetectionBoxes = $property->ignored_detection_boxes ?? [];
+        $ignoredDetectionBoxes[$validated['site_plan_image_key']] = $ignoredCandidates;
+        $property->update(['ignored_detection_boxes' => $ignoredDetectionBoxes]);
+
+        return response()->json([
+            'message' => 'Kotak siteplan yang dihapus berhasil disimpan.',
+            'ignored_candidates' => $ignoredCandidates,
+        ]);
+    }
+
     public function update(Request $request, Property $property, Lot $lot): JsonResponse|RedirectResponse
     {
         abort_unless($lot->block()->where('property_id', $property->id)->exists(), 404);

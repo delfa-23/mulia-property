@@ -412,6 +412,9 @@ const initializeSitePlanViewers = () => {
 		const notesSection = viewer.querySelector('[data-site-plan-notes-section]');
 		const lotImages = viewer.querySelector('[data-site-plan-lot-images]');
 		const lotImageEmpty = viewer.querySelector('[data-site-plan-lot-image-empty]');
+		const imageModal = viewer.querySelector('[data-site-plan-image-modal]');
+		const enlargedImage = viewer.querySelector('[data-site-plan-enlarged-image]');
+		const imageModalClose = viewer.querySelector('[data-site-plan-image-modal-close]');
 		const lotAction = viewer.querySelector('[data-site-plan-lot-action]');
 		const lotProperty = viewer.querySelector('[data-site-plan-lot-property]');
 		const lotBlock = viewer.querySelector('[data-site-plan-lot-block]');
@@ -432,6 +435,9 @@ const initializeSitePlanViewers = () => {
 		const lotSalesRow = viewer.querySelector('[data-site-plan-sales-row]');
 		const unmappedMessage = viewer.querySelector('[data-site-plan-unmapped]');
 		const priceSection = viewer.querySelector('[data-site-plan-price-section]');
+		const paymentSection = viewer.querySelector('[data-site-plan-payment-section]');
+		const paidAmount = viewer.querySelector('[data-site-plan-lot-paid]');
+		const unpaidAmount = viewer.querySelector('[data-site-plan-lot-unpaid]');
 		const viewport = viewer.querySelector('[data-site-plan-viewport]');
 		const zoomContent = viewer.querySelector('[data-site-plan-zoom-content]');
 		const zoomLabel = viewer.querySelector('[data-site-plan-zoom-label]');
@@ -542,6 +548,24 @@ const initializeSitePlanViewers = () => {
 				}
 			}
 
+			if (paymentSection && paidAmount && unpaidAmount) {
+				const hasPaymentSummary = lotButton.dataset.lotPaid !== undefined
+					&& lotButton.dataset.lotPaid !== ''
+					&& lotButton.dataset.lotUnpaid !== undefined
+					&& lotButton.dataset.lotUnpaid !== '';
+				const formatCurrency = (value) => new Intl.NumberFormat('id-ID', {
+					style: 'currency',
+					currency: 'IDR',
+					maximumFractionDigits: 0,
+				}).format(Number(value));
+
+				paymentSection.hidden = ! hasPaymentSummary;
+				if (hasPaymentSummary) {
+					paidAmount.textContent = formatCurrency(lotButton.dataset.lotPaid);
+					unpaidAmount.textContent = formatCurrency(lotButton.dataset.lotUnpaid);
+				}
+			}
+
 			if (unmappedMessage) {
 				unmappedMessage.hidden = lotButton.dataset.lotMapped !== 'false';
 			}
@@ -560,7 +584,16 @@ const initializeSitePlanViewers = () => {
 					image.src = imageUrl;
 					image.alt = `Foto progress pembangunan kavling ${lotButton.dataset.lotLabel ?? ''}`;
 					image.className = 'aspect-4/3 w-full rounded-lg bg-slate-100 object-cover';
-					return image;
+
+					const button = document.createElement('button');
+					button.type = 'button';
+					button.className = 'group relative block w-full overflow-hidden rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600 focus:ring-offset-2';
+					button.dataset.sitePlanEnlargeImage = imageUrl;
+					button.dataset.sitePlanImageAlt = image.alt;
+					button.setAttribute('aria-label', `Perbesar ${image.alt}`);
+					button.append(image);
+
+					return button;
 				}));
 				lotImages.hidden = imageUrls.length === 0;
 				lotImageEmpty.hidden = imageUrls.length > 0;
@@ -607,6 +640,28 @@ const initializeSitePlanViewers = () => {
 				window.location.assign(url);
 			});
 		});
+
+		if (lotImages && imageModal && enlargedImage) {
+			lotImages.addEventListener('click', (event) => {
+				const button = event.target.closest('[data-site-plan-enlarge-image]');
+				if (! button) {
+					return;
+				}
+
+				enlargedImage.src = button.dataset.sitePlanEnlargeImage ?? '';
+				enlargedImage.alt = button.dataset.sitePlanImageAlt ?? 'Foto progress pembangunan kavling';
+				imageModal.showModal();
+			});
+		}
+
+		if (imageModal && imageModalClose) {
+			imageModalClose.addEventListener('click', () => imageModal.close());
+			imageModal.addEventListener('click', (event) => {
+				if (event.target === imageModal) {
+					imageModal.close();
+				}
+			});
+		}
 
 		if (viewport && zoomContent && zoomLabel && sitePlanMap) {
 			let zoom = 1;
@@ -1211,6 +1266,9 @@ const initializeSitePlanEditors = () => {
 		const saveButton = form.querySelector('[data-site-plan-save]');
 		const detectButton = form.querySelector('[data-site-plan-detect]');
 		const manualToggleButton = form.querySelector('[data-site-plan-manual-toggle]');
+		const deleteToggleButton = form.querySelector('[data-site-plan-delete-toggle]');
+		const ignoredCandidatesInput = form.querySelector('[data-site-plan-ignored-candidates]');
+		const saveDetectionUrlInput = form.querySelector('[data-site-plan-save-url]');
 		const detectionImage = form.querySelector('[data-site-plan-detection-image]');
 		const detectionCandidates = form.querySelector('[data-site-plan-candidates]');
 		const detectionStatus = form.querySelector('[data-site-plan-detection-status]');
@@ -1227,11 +1285,28 @@ const initializeSitePlanEditors = () => {
 		let hasArea = false;
 		let pendingArea = false;
 		let manualDrawingEnabled = false;
+		let deleteModeEnabled = false;
 		let overwriteConfirmed = false;
 		let isSaving = false;
+		const ignoredCandidates = new Set();
+		let ignoredCandidatesSaveQueue = Promise.resolve();
 
 		if (! lotSelect || ! lotPicker || ! canvas || ! draft || ! saveButton) {
 			return;
+		}
+
+		try {
+			const savedIgnoredCandidates = JSON.parse(ignoredCandidatesInput?.value || '[]');
+			savedIgnoredCandidates.forEach((candidate) => {
+				ignoredCandidates.add([
+					candidate.x,
+					candidate.y,
+					candidate.width,
+					candidate.height,
+				].map((value) => Number(value).toFixed(2)).join(':'));
+			});
+		} catch (error) {
+			console.error('Site plan ignored candidates could not be loaded:', error);
 		}
 
 		const currentOption = () => lotSelect.selectedOptions[0];
@@ -1314,6 +1389,54 @@ const initializeSitePlanEditors = () => {
 			width: Math.abs(second.x - first.x),
 			height: Math.abs(second.y - first.y),
 		});
+		const candidateKey = (candidate) => [
+			candidate.left,
+			candidate.top,
+			candidate.width,
+			candidate.height,
+		].map((value) => Number(value).toFixed(2)).join(':');
+		const saveIgnoredCandidates = () => {
+			const ignoredCandidateData = Array.from(ignoredCandidates).map((key) => {
+				const [x, y, width, height] = key.split(':').map(Number);
+
+				return { x, y, width, height };
+			});
+			const formData = new FormData(form);
+			formData.set('ignored_candidates', JSON.stringify(ignoredCandidateData));
+			detectionStatus.textContent = 'Menyimpan kotak yang dihapus...';
+
+			ignoredCandidatesSaveQueue = ignoredCandidatesSaveQueue
+				.catch(() => {})
+				.then(async () => {
+					const response = await fetch(saveDetectionUrlInput?.value || '', {
+						method: 'POST',
+						headers: {
+							Accept: 'application/json',
+							'X-Requested-With': 'XMLHttpRequest',
+						},
+						body: formData,
+						credentials: 'same-origin',
+						keepalive: true,
+					});
+					const result = await response.json().catch(() => null);
+
+					if (! response.ok) {
+						const validationMessage = Object.values(result?.errors ?? {}).flat()[0];
+						throw new Error(validationMessage ?? result?.message ?? `Gagal menyimpan kotak (${response.status}).`);
+					}
+
+					if (ignoredCandidatesInput) {
+						ignoredCandidatesInput.value = JSON.stringify(result.ignored_candidates ?? []);
+					}
+					detectionStatus.textContent = 'Kotak yang dihapus berhasil disimpan.';
+				})
+				.catch((error) => {
+					console.error('Site plan ignored candidate save failed:', error);
+					detectionStatus.textContent = error.message || 'Gagal menyimpan kotak yang dihapus.';
+				});
+
+			return ignoredCandidatesSaveQueue;
+		};
 		const detectLots = () => {
 			detectionCandidates.replaceChildren();
 
@@ -1326,6 +1449,10 @@ const initializeSitePlanEditors = () => {
 
 				const candidates = detectSiteplanLots(detectionImage);
 				const availableCandidates = candidates.filter((candidate) => {
+					if (ignoredCandidates.has(candidateKey(candidate))) {
+						return false;
+					}
+
 					const centerX = candidate.left + candidate.width / 2;
 					const centerY = candidate.top + candidate.height / 2;
 
@@ -1341,19 +1468,34 @@ const initializeSitePlanEditors = () => {
 				});
 
 				availableCandidates.forEach((candidate, index) => {
+					const wrapper = document.createElement('div');
+					wrapper.dataset.sitePlanCandidateWrapper = '';
+					wrapper.className = 'pointer-events-auto absolute';
+					wrapper.style.left = `${candidate.left}%`;
+					wrapper.style.top = `${candidate.top}%`;
+					wrapper.style.width = `${candidate.width}%`;
+					wrapper.style.height = `${candidate.height}%`;
+
 					const button = document.createElement('button');
 					button.type = 'button';
 					button.dataset.sitePlanCandidate = '';
 					button.setAttribute('aria-label', `Pilih kotak kavling ${index + 1}`);
 					button.textContent = String(index + 1);
-					button.className = 'pointer-events-auto absolute grid place-items-center border-2 border-dashed border-orange-700 bg-orange-500/60 text-xs font-bold text-white shadow';
-					button.style.left = `${candidate.left}%`;
-					button.style.top = `${candidate.top}%`;
-					button.style.width = `${candidate.width}%`;
-					button.style.height = `${candidate.height}%`;
+					button.className = 'absolute inset-0 grid place-items-center border-2 border-dashed border-orange-700 bg-orange-500/60 text-xs font-bold text-white shadow';
 					button.addEventListener('pointerdown', (event) => event.stopPropagation());
 					button.addEventListener('click', (event) => {
 						event.stopPropagation();
+						if (deleteModeEnabled) {
+							ignoredCandidates.add(candidateKey(candidate));
+							wrapper.remove();
+							const remainingCount = detectionCandidates.querySelectorAll('[data-site-plan-candidate-wrapper]').length;
+							detectionStatus.textContent = remainingCount > 0
+								? `${remainingCount} kotak terdeteksi. Klik kotak lain untuk menghapus.`
+								: 'Semua kotak terdeteksi telah dihapus. Gunakan mode manual jika diperlukan.';
+
+							return;
+						}
+
 						pendingArea = true;
 						setCoordinates({
 							x: candidate.left,
@@ -1372,7 +1514,9 @@ const initializeSitePlanEditors = () => {
 						drawStatus.textContent = 'Pilih kavling untuk kotak terdeteksi, lalu simpan.';
 						updateSaveButton();
 					});
-					detectionCandidates.append(button);
+
+					wrapper.append(button);
+					detectionCandidates.append(wrapper);
 				});
 
 				detectionStatus.textContent = availableCandidates.length > 0
@@ -1387,6 +1531,7 @@ const initializeSitePlanEditors = () => {
 			}
 		};
 		const setManualDrawingMode = (enabled) => {
+			setDeleteMode(false);
 			manualDrawingEnabled = enabled;
 			canvas.dataset.sitePlanMode = enabled ? 'manual' : 'detect';
 			canvas.classList.toggle('cursor-crosshair', enabled);
@@ -1406,6 +1551,36 @@ const initializeSitePlanEditors = () => {
 			drawStatus.textContent = 'Klik kotak terdeteksi untuk memilih area kavling.';
 			detectLots();
 		};
+		const setDeleteMode = (enabled, announce = true) => {
+			deleteModeEnabled = enabled;
+			deleteToggleButton?.setAttribute('aria-pressed', String(enabled));
+			if (deleteToggleButton) {
+				deleteToggleButton.textContent = enabled ? 'Simpan hapus kotak' : 'Hapus kotak';
+				deleteToggleButton.classList.toggle('bg-red-700', enabled);
+				deleteToggleButton.classList.toggle('text-white', enabled);
+				deleteToggleButton.classList.toggle('hover:bg-red-800', enabled);
+				deleteToggleButton.classList.toggle('border-red-700', enabled);
+				deleteToggleButton.classList.toggle('text-red-700', ! enabled);
+				deleteToggleButton.classList.toggle('hover:bg-red-50', ! enabled);
+			}
+
+			detectionCandidates.querySelectorAll('[data-site-plan-candidate]').forEach((candidateButton, index) => {
+				candidateButton.classList.toggle('border-red-700', enabled);
+				candidateButton.classList.toggle('bg-red-500/60', enabled);
+				candidateButton.classList.toggle('border-orange-700', ! enabled);
+				candidateButton.classList.toggle('bg-orange-500/60', ! enabled);
+				candidateButton.setAttribute(
+					'aria-label',
+					enabled ? `Hapus kotak kavling ${index + 1}` : `Pilih kotak kavling ${index + 1}`,
+				);
+			});
+
+			if (announce) {
+				detectionStatus.textContent = enabled
+					? 'Mode hapus aktif. Klik kotak yang tidak sesuai untuk menghapusnya.'
+					: 'Mode hapus selesai.';
+			}
+		};
 
 		lotSelect.addEventListener('change', () => {
 			updateFormAction();
@@ -1414,6 +1589,15 @@ const initializeSitePlanEditors = () => {
 		detectButton?.addEventListener('click', () => setManualDrawingMode(false));
 		manualToggleButton?.addEventListener('click', () => {
 			setManualDrawingMode(! manualDrawingEnabled);
+		});
+		deleteToggleButton?.addEventListener('click', () => {
+			if (deleteModeEnabled) {
+				saveIgnoredCandidates().then(() => setDeleteMode(false, false));
+
+				return;
+			}
+
+			setDeleteMode(true);
 		});
 		detectionImage?.addEventListener('load', () => {
 			if (! manualDrawingEnabled) {

@@ -133,6 +133,9 @@ class PropertyController extends Controller
                 $sitePlanPaths,
             ),
             'selectedSitePlanPath' => $selectedSitePlanPath,
+            'ignoredDetectionBoxes' => $selectedSitePlanPath === null
+                ? []
+                : ($property->ignored_detection_boxes[$selectedSitePlanPath] ?? []),
             'hasLots' => $hasLots,
             'allLotsMapped' => $hasLots && $mappedLotCount === $lots->count(),
             'coordinateRoute' => 'admin.properties.lots.map-coordinates.update',

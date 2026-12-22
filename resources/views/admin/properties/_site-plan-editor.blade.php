@@ -95,6 +95,8 @@
             <input type="hidden" name="coordinates[width]" data-site-plan-coordinate="width" value="{{ old('coordinates.width') }}">
             <input type="hidden" name="coordinates[height]" data-site-plan-coordinate="height" value="{{ old('coordinates.height') }}">
             <input type="hidden" name="site_plan_image_key" value="{{ $selectedSitePlanPath }}">
+            <input type="hidden" data-site-plan-ignored-candidates value="{{ json_encode($ignoredDetectionBoxes, JSON_HEX_APOS | JSON_HEX_QUOT) }}">
+            <input type="hidden" data-site-plan-save-url value="{{ route('admin.properties.ignored-detection-candidates.update', $property) }}">
 
             <div class="overflow-auto rounded-lg border border-gray-200 bg-gray-50 p-2">
                 <div data-site-plan-canvas data-site-plan-mode="detect" class="relative w-full touch-none select-none">
@@ -161,6 +163,9 @@
                 </button>
                 <button type="button" data-site-plan-manual-toggle aria-pressed="false" class="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">
                     Tarik manual
+                </button>
+                <button type="button" data-site-plan-delete-toggle aria-pressed="false" class="rounded-lg border border-red-300 px-4 py-2 text-sm font-semibold text-red-700 hover:bg-red-50">
+                    Hapus kotak
                 </button>
                 <button type="submit" data-site-plan-save disabled class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50">
                     Simpan Area Kavling

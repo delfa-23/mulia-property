@@ -135,7 +135,7 @@
                                             <span class="text-sm font-bold text-orange-700 dark:text-orange-400">{{ number_format($bookingPaidPercentage, 2) }}%</span>
                                         </div>
                                         <p class="text-sm font-semibold text-zinc-900 dark:text-zinc-100">Rp {{ number_format($bookingPaid, 0, ',', '.') }}</p>
-                                        <div class="h-1.5 overflow-hidden rounded-full bg-zinc-200 dark:bg-zinc-700" role="progressbar" aria-label="Progres pembayaran booking" aria-valuenow="{{ round($bookingTargetProgress) }}" aria-valuemin="0" aria-valuemax="100">
+                                        <div class="h-1.5 overflow-hidden rounded-full bg-slate-500/20 dark:bg-slate-400/20" role="progressbar" aria-label="Progres pembayaran booking" aria-valuenow="{{ round($bookingTargetProgress) }}" aria-valuemin="0" aria-valuemax="100">
                                             <div class="h-full rounded-full bg-blue-600" style="width: {{ $bookingTargetProgress }}%"></div>
                                         </div>
                                         <div class="flex justify-between gap-3 text-xs text-zinc-500">

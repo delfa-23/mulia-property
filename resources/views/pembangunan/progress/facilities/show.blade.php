@@ -25,7 +25,7 @@
             <section class="rounded-xl border border-zinc-200 bg-white p-5 dark:border-zinc-700 dark:bg-zinc-900">
                 <p class="text-sm text-zinc-500">Progress</p>
                 <p class="mt-2 text-xl font-semibold text-blue-600">{{ number_format($progress, 2) }}%</p>
-                <div class="mt-3 h-2 overflow-hidden rounded-full bg-zinc-200 dark:bg-zinc-700">
+                <div class="mt-3 h-2 overflow-hidden rounded-full bg-slate-500/20 dark:bg-slate-400/20">
                     <div class="h-full rounded-full bg-blue-600" style="width: {{ $progress }}%"></div>
                 </div>
             </section>

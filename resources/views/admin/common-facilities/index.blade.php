@@ -127,7 +127,7 @@
                                             <div class="mb-1 flex justify-between text-xs">
                                                 <span class="font-semibold">{{ number_format($facility->progress, 2) }}%</span>
                                             </div>
-                                            <div class="h-2 overflow-hidden rounded-full bg-zinc-200 dark:bg-zinc-700">
+                                            <div class="h-2 overflow-hidden rounded-full bg-slate-500/20 dark:bg-slate-400/20">
                                                 <div
                                                     class="h-full rounded-full bg-blue-600"
                                                     style="width: {{ min(100, max(0, $facility->progress)) }}%"

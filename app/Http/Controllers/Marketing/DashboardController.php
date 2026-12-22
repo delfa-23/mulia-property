@@ -113,7 +113,13 @@ class DashboardController extends Controller
                 ! $leadAccess->canManageTeam($request->user()),
                 fn ($query) => $query->where('created_by', $request->user()->id),
             )
-            ->with(['customer', 'sales', 'pemberkasanDocuments:id,booking_id,document_type,status'])
+            ->with([
+                'customer',
+                'sales',
+                'pemberkasanDocuments:id,booking_id,document_type,status',
+                'payments',
+                'paymentOrders',
+            ])
             ->latest('id');
 
         $recentBookings = $filterBookingsByProperty(Booking::query())

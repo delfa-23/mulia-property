@@ -244,8 +244,8 @@
                 aria-valuemin="0"
                 aria-valuemax="100"
                 aria-valuenow="{{ $progressFisik }}"
-                class="mt-5 h-3 overflow-hidden rounded-full bg-gray-200 dark:bg-zinc-700"
-                style="height: 12px; background-color: #e5e7eb"
+                class="mt-5 h-3 overflow-hidden rounded-full bg-slate-500/20 dark:bg-slate-400/20"
+                style="height: 12px"
             >
 
                 <div
@@ -442,7 +442,7 @@
                                     <span>Bobot hasil</span>
                                     <span class="font-semibold text-zinc-800 dark:text-zinc-200">{{ number_format($weightedProgress, 2) }}%</span>
                                 </div>
-                                <div class="h-2 overflow-hidden rounded-full bg-zinc-100 dark:bg-zinc-800">
+                                <div class="h-2 overflow-hidden rounded-full bg-slate-500/20 dark:bg-slate-400/20">
                                     <div
                                         class="h-full rounded-full {{ $stageProgress >= 100 ? 'bg-emerald-600' : 'bg-orange-500' }}"
                                         style="width: {{ min(100, max(0, $stageProgress)) }}%"
@@ -540,7 +540,7 @@
                                     </td>
                                     <td class="px-4 py-4">
                                         <div class="flex items-center justify-end gap-3">
-                                            <div class="h-2 w-24 overflow-hidden rounded-full bg-zinc-100 dark:bg-zinc-700">
+                                            <div class="h-2 w-24 overflow-hidden rounded-full bg-slate-500/20 dark:bg-slate-400/20">
                                                 <div
                                                     class="h-full rounded-full {{ $stageProgress >= 100 ? 'bg-emerald-600' : 'bg-orange-500' }}"
                                                     style="width: {{ min(100, max(0, $stageProgress)) }}%"

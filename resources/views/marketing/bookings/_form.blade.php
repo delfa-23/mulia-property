@@ -162,7 +162,7 @@
             <p>Target pembayaran booking: 100% harga rumah (Rp {{ number_format($paymentSummary['house_price'], 0, ',', '.') }})</p>
             <p>Sudah dibayar: Rp {{ number_format($paymentSummary['booking_paid'], 0, ',', '.') }} · {{ number_format($paymentSummary['booking_paid_percentage'], 2) }}% dari harga rumah</p>
             <p>Sisa pembayaran booking: Rp {{ number_format($bookingProgress, 0, ',', '.') }}.</p>
-            <div class="h-2 overflow-hidden rounded-full bg-blue-100 dark:bg-blue-900">
+            <div class="h-2 overflow-hidden rounded-full bg-slate-500/20 dark:bg-slate-400/20">
                 <div class="h-full rounded-full bg-blue-600" style="width: {{ $paymentSummary['booking_paid_percentage'] }}%"></div>
             </div>
         </section>
@@ -172,7 +172,7 @@
                 <p>Total biaya akad: Rp {{ number_format($akadProgress['due'], 0, ',', '.') }}</p>
                 <p>Sudah dibayar: Rp {{ number_format($akadProgress['paid'], 0, ',', '.') }} · {{ number_format($akadProgress['paid_percentage'], 2) }}%</p>
                 <p>Sisa biaya akad: Rp {{ number_format($akadProgress['remaining'], 0, ',', '.') }}.</p>
-                <div class="h-2 overflow-hidden rounded-full bg-amber-100 dark:bg-amber-900">
+                <div class="h-2 overflow-hidden rounded-full bg-slate-500/20 dark:bg-slate-400/20">
                     <div class="h-full rounded-full bg-amber-600" style="width: {{ $akadProgress['paid_percentage'] }}%"></div>
                 </div>
             </section>

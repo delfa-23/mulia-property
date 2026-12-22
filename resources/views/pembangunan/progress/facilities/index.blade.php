@@ -62,7 +62,7 @@
                                             <span>{{ number_format($progress, 2) }}%</span>
                                             <span>Rp {{ number_format($budget, 0, ',', '.') }}</span>
                                         </div>
-                                        <div class="h-2 overflow-hidden rounded-full bg-zinc-200 dark:bg-zinc-700">
+                                        <div class="h-2 overflow-hidden rounded-full bg-slate-500/20 dark:bg-slate-400/20">
                                             <div class="h-full rounded-full bg-blue-600" style="width: {{ $progress }}%"></div>
                                         </div>
                                     </div>

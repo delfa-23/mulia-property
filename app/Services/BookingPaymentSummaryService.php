@@ -8,6 +8,9 @@ use App\Models\BookingPaymentSetting;
 
 class BookingPaymentSummaryService
 {
+    /** @var array<string, BookingPaymentSetting|null> */
+    private array $categorySettings = [];
+
     /**
      * @return array{
      *     stages: list<array{key: string, stage: string, schedule_id: int|null, label: string, due: float, paid: float, remaining: float, paid_percentage: float, configured: bool}>,
@@ -37,13 +40,18 @@ class BookingPaymentSummaryService
             ? $booking->paymentOrders->contains('stage', 'dp')
             : $booking->paymentOrders()->where('stage', 'dp')->exists();
         $hasLegacyPayments = $legacyPayments->isNotEmpty() || $legacyPaymentOrdersExist;
-        $categorySetting = BookingPaymentSetting::query()
-            ->where('payment_category', $booking->payment_category ?? 'cash')
-            ->first();
+        $category = $booking->payment_category ?? 'cash';
+        if (! array_key_exists($category, $this->categorySettings)) {
+            $this->categorySettings[$category] = BookingPaymentSetting::query()
+                ->where('payment_category', $category)
+                ->first();
+        }
+        $categorySetting = $this->categorySettings[$category];
         $bookingFeeAmount = (float) ($categorySetting?->booking_fee_amount ?? 0);
         $dpAmount = (float) ($categorySetting?->dp_amount ?? 0);
         $hasCategoryPlan = $bookingFeeAmount > 0.009 || $dpAmount > 0.009;
         $property = $booking->lot->block->property;
+        $property->loadMissing('bookingPaymentSchedules');
         $usedScheduleIds = $payments->pluck('booking_payment_schedule_id')
             ->merge(
                 $booking->relationLoaded('paymentOrders')
